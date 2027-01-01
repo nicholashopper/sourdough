@@ -5,7 +5,7 @@
 <h1 align="center">Sourdough</h1>
 
 <p align="center">
-  <strong>Fork a living starter, feed it your domain, and share it with your humans and their BYO agents.</strong>
+  <strong>Build multiplayer AI apps where everyone brings their own harness and inference.</strong>
 </p>
 
 <p align="center">
