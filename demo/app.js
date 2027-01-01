@@ -40,7 +40,6 @@
     cook: "assets/demo-dinner.png",
     restaurant: "assets/demo-bistro.png",
     grocery: "assets/demo-grocery.png",
-    agents: "assets/demo-agents.png",
   };
 
   function hashString(input) {
@@ -71,6 +70,12 @@
       .replaceAll("'", "&#39;");
   }
 
+  const CART_HASH = "sha256:9b1420f66c8e12e4c9a1";
+
+  function logFilters(search = "") {
+    return { search, who: "all", area: "all", impact: "all", showRoutine: false };
+  }
+
   function initialState() {
     return {
       activeTab: "schedule",
@@ -86,13 +91,7 @@
       plannerBusy: false,
       pantryFilter: "all",
       pantrySearch: "",
-      logFilters: {
-        search: "",
-        who: "all",
-        area: "all",
-        impact: "all",
-        showRoutine: false,
-      },
+      logFilters: logFilters(),
       expandedEvents: {},
       schedule: [
         {
@@ -100,8 +99,9 @@
           day: "Mon",
           date: "May 11",
           type: "cook",
-          title: "Sheet-pan miso salmon & broccoli",
-          context: "Normal weeknight, 30 min cook time.",
+          art: "salmon",
+          title: "Miso salmon & broccoli",
+          context: "One sheet pan. Dinner in 30 minutes.",
           statusLabel: "Stocked",
           statusTone: "ok",
           isToday: true,
@@ -111,8 +111,8 @@
           day: "Tue",
           date: "May 12",
           type: "cook",
-          title: "Cast-iron herb root stew & sourdough",
-          context: "Maya's Muse pitched farmers market carrots.",
+          title: "Root stew & sourdough",
+          context: "Maya’s Muse picked market carrots.",
           statusLabel: "Quorum 1/2",
           statusTone: "accent",
         },
@@ -121,8 +121,9 @@
           day: "Wed",
           date: "May 13",
           type: "cook",
-          title: "Crispy tofu bao buns (nut-free glaze)",
-          context: "Chloe's Muse craving; nut-free verified.",
+          art: "bao",
+          title: "Crispy tofu bao",
+          context: "Chloe’s pick, with a nut-free glaze for Leo.",
           statusLabel: "Quorum 1/2",
           statusTone: "accent",
         },
@@ -131,9 +132,9 @@
           day: "Thu",
           date: "May 14",
           type: "grocery",
-          title: "Mid-week pantry top-up & quick carbonara",
-          context: "Sam lands at 6:10 PM, fast 20 min dinner.",
-          statusLabel: "Top-up in Queue",
+          title: "Carbonara & groceries",
+          context: "A 20-minute dinner after Sam lands.",
+          statusLabel: "Cart in queue",
           statusTone: "warn",
         },
         {
@@ -141,8 +142,8 @@
           day: "Fri",
           date: "May 15",
           type: "restaurant",
-          title: "Osteria Sol, Table for 4 at 6:30 PM",
-          context: "Chloe soccer ends 5:45 PM, zero cook window.",
+          title: "Osteria Sol",
+          context: "Table for four at 6:30, after soccer.",
           statusLabel: "Deposit review",
           statusTone: "accent",
         },
@@ -151,8 +152,9 @@
           day: "Sat",
           date: "May 16",
           type: "cook",
-          title: "Sourdough waffles & backyard taco bar",
-          context: "Leo's Muse requested weekend waffle bake.",
+          art: "waffles",
+          title: "Waffles & taco bar",
+          context: "Leo’s waffles first. Backyard tacos later.",
           statusLabel: "Planned",
           statusTone: "muted",
         },
@@ -161,8 +163,9 @@
           day: "Sun",
           date: "May 17",
           type: "restaurant",
-          title: "Harbor Sushi patio (Early 5:30 PM)",
-          context: "Confirmed by table-runner, zero deposit.",
+          art: "sushi",
+          title: "Harbor Sushi",
+          context: "Patio at 5:30. No deposit needed.",
           statusLabel: "Booked",
           statusTone: "ok",
         },
@@ -212,9 +215,11 @@
       actions: [
         {
           id: "act-101",
+          boundHash: CART_HASH,
           kind: "grocery.order",
           area: "grocery",
           dayId: "tue",
+          alsoCovers: ["wed"],
           title: "Whole Foods cart ($142.80, 14 items for Mon to Thu)",
           proposedBy: "kitchen-planner",
           executor: "grocery-runner",
@@ -525,8 +530,23 @@
           text: "approved Whole Foods cart ($142.80) bound to sha256:9b14... (1 of 2 Quorum votes)",
           method: "POST /queue/act-101/approve",
           latencyMs: 19,
-          boundHash: "sha256:9b1420f66c8e12e4c9a1",
+          boundHash: CART_HASH,
           detail: { voter: "maya", votes: ["maya"], required: 2, policy_gen: 4 },
+        },
+        {
+          id: "evt-cart",
+          dayGroup: "Today",
+          time: "18:05",
+          actor: "kitchen-planner",
+          area: "grocery",
+          impact: "approval",
+          routine: false,
+          badge: "proposed",
+          badgeTone: "accent",
+          text: "proposed the $142.80 Whole Foods cart for two human votes",
+          method: "action_propose",
+          boundHash: CART_HASH,
+          detail: { kind: "grocery.order", mode: "quorum", total_usd: 142.8, required: 2 },
         },
         {
           id: "evt-105",
@@ -775,7 +795,7 @@
     const el = document.createElement("div");
     el.className = `toast ${tone === "danger" ? "toast-danger" : tone === "ok" ? "toast-ok" : ""}`;
     el.textContent = message;
-    region.appendChild(el);
+    region.replaceChildren(el);
     window.setTimeout(() => {
       el.style.opacity = "0";
       el.style.transition = "opacity 220ms ease";
@@ -848,7 +868,7 @@
     }
 
     const act = {
-      id: `act-${Math.floor(200 + Math.random() * 799)}`,
+      id: `act-${Date.now()}`,
       kind: spec.kind,
       area: spec.area,
       dayId: spec.dayId || null,
@@ -859,6 +879,7 @@
       status: autoExecute ? "undo_window" : "pending",
       undoLeft: autoExecute ? state.undoSeconds : 0,
       undoTotal: state.undoSeconds,
+      undoUntil: autoExecute ? performance.now() + state.undoSeconds * 1000 : null,
       requiredVotes,
       approvals: [],
       createdAt: "just now",
@@ -880,7 +901,8 @@
     if (spec.dayId) {
       const day = state.schedule.find((d) => d.id === spec.dayId);
       if (day) {
-        day.statusLabel = autoExecute ? "In Undo countdown" : (spec.dayStatus || "Queued for review");
+        day.actionId = act.id;
+        day.statusLabel = autoExecute ? "Undo active" : (spec.dayStatus || "Queued for review");
         day.statusTone = autoExecute ? "warn" : (spec.dayStatusTone || "accent");
         day.isFresh = true;
         window.setTimeout(() => {
@@ -913,6 +935,16 @@
     return act;
   }
 
+  function setMealStatus(act, label, tone) {
+    for (const day of state.schedule) {
+      if (day.id !== act.dayId && !act.alsoCovers?.includes(day.id)) continue;
+      // A new proposal for the same day supersedes the old label.
+      if (day.actionId && day.actionId !== act.id) continue;
+      day.statusLabel = label;
+      day.statusTone = tone;
+    }
+  }
+
   function executeAction(act) {
     const runner = state.agents.find((a) => a.id === act.executor);
     if (state.paused) {
@@ -923,7 +955,9 @@
       return;
     }
     if (runner && runner.status === "revoked") {
-      act.status = "pending";
+      act.status = "blocked";
+      act.receipt = `${act.executor} is disconnected. Reconnect in Settings and propose again`;
+      setMealStatus(act, "Blocked", "warn");
       act.undoLeft = 0;
       addEvent({
         actor: act.executor,
@@ -950,13 +984,7 @@
         ? `Order #WF-${code} placed by grocery-runner (${act.payload.delivery_window || "Scheduled delivery"})`
         : `Reservation #TB-${code} confirmed by table-runner (allergy note attached)`;
 
-    if (act.dayId) {
-      const day = state.schedule.find((d) => d.id === act.dayId);
-      if (day) {
-        day.statusLabel = act.kind === "grocery.order" ? "Ordered" : "Booked";
-        day.statusTone = "ok";
-      }
-    }
+    setMealStatus(act, act.kind === "grocery.order" ? "Ordered" : "Booked", "ok");
 
     addEvent({
       actor: act.executor,
@@ -977,12 +1005,12 @@
       },
     });
 
-    showToast(`${act.executor} finished: ${act.title}`, "ok");
+    if (state.activeTab !== "schedule" || act !== familyCart()) showToast(`${act.executor} finished: ${act.title}`, "ok");
     renderAll();
   }
 
   // Planner animated sweep
-  function runPlannerSweep(customSpec = null) {
+  function runPlannerSweep(customSpec = null, suggestion = null) {
     if (state.paused) {
       showToast("Workspace is paused. Unpause to run kitchen-planner.", "danger");
       return;
@@ -994,13 +1022,10 @@
     }
     if (state.plannerBusy) return;
 
+    const workspace = state;
     state.plannerBusy = true;
-    const banner = document.getElementById("planner-live-banner");
     const liveText = document.getElementById("planner-live-text");
-    if (banner && liveText) {
-      banner.hidden = false;
-      liveText.textContent = "Step 1/3: kitchen-planner reading family calendars and Pantry inventory...";
-    }
+    liveText.textContent = "Checking the family calendar and pantry…";
     renderAll();
 
     addEvent({
@@ -1016,9 +1041,8 @@
     });
 
     window.setTimeout(() => {
-      if (liveText) {
-        liveText.textContent = `Step 2/3: ${state.referee} referee checking Leo's nut allergy and budget limits...`;
-      }
+      if (state !== workspace || state.paused) return;
+      liveText.textContent = "Checking the budget and Leo’s allergy rule…";
       addEvent({
         actor: "system-referee",
         area: "safety",
@@ -1034,20 +1058,23 @@
     }, 850);
 
     window.setTimeout(() => {
+      if (state !== workspace) return;
+      if (state.paused || planner?.status === "revoked") {
+        state.plannerBusy = false;
+        renderAll();
+        return;
+      }
       const spec = customSpec || PLANNER_SWEEPS[state.plannerSweepIndex % PLANNER_SWEEPS.length];
       if (!customSpec) {
         state.plannerSweepIndex += 1;
       }
       const created = routeNewProposal(spec);
+      if (suggestion) suggestion.sentToPlanner = true;
       state.plannerBusy = false;
-      if (banner) {
-        banner.hidden = true;
-      }
-      const destination =
-        created.status === "undo_window"
-          ? `started ${state.undoSeconds}s Undo window`
-          : `landed in Queue (${created.mode})`;
-      showToast(`kitchen-planner drafted "${created.title}" (${destination}).`, "ok");
+      const nextStep = created.status === "undo_window"
+        ? `Open the queue to undo within ${state.undoSeconds} seconds.`
+        : "Ready for review in the queue.";
+      showToast(`${created.title}. ${nextStep}`, "ok");
       renderAll();
     }, 1750);
   }
@@ -1106,14 +1133,9 @@
     act.status = "undo_window";
     act.undoTotal = state.undoSeconds;
     act.undoLeft = state.undoSeconds;
+    act.undoUntil = performance.now() + state.undoSeconds * 1000;
 
-    if (act.dayId) {
-      const day = state.schedule.find((d) => d.id === act.dayId);
-      if (day) {
-        day.statusLabel = "Undo countdown active";
-        day.statusTone = "warn";
-      }
-    }
+    setMealStatus(act, "Undo active", "warn");
 
     addEvent({
       actor: state.actor,
@@ -1133,7 +1155,9 @@
       },
     });
 
-    showToast(`Approved! ${act.executor} runs in ${state.undoSeconds}s unless you tap Undo.`, "ok");
+    if (state.activeTab !== "schedule") {
+      showToast(`Approved. ${act.executor} runs in ${state.undoSeconds}s unless you tap Undo.`, "ok");
+    }
     renderAll();
   }
 
@@ -1148,13 +1172,7 @@
     act.undoLeft = 0;
     act.receipt = `Cancelled by ${currentMember().name} during Undo window`;
 
-    if (act.dayId) {
-      const day = state.schedule.find((d) => d.id === act.dayId);
-      if (day) {
-        day.statusLabel = "Order cancelled";
-        day.statusTone = "muted";
-      }
-    }
+    setMealStatus(act, "Cancelled", "muted");
 
     addEvent({
       actor: state.actor,
@@ -1169,7 +1187,7 @@
       detail: { cancelled_by: state.actor },
     });
 
-    showToast(`Cancelled cleanly before ${act.executor} sent anything.`, "ok");
+    if (state.activeTab !== "schedule") showToast(`Cancelled before ${act.executor} sent anything.`, "ok");
     renderAll();
   }
 
@@ -1181,6 +1199,7 @@
     const act = state.actions.find((a) => a.id === actionId);
     if (!act || act.status !== "pending") return;
     act.status = "rejected";
+    setMealStatus(act, "Rejected", "muted");
     act.receipt = `Rejected by ${currentMember().name}`;
     addEvent({
       actor: state.actor,
@@ -1209,7 +1228,20 @@
     led.className = `led ${state.paused ? "paused" : ""}`;
 
     const pauseBtn = document.getElementById("btn-pause-toggle");
-    pauseBtn.textContent = state.paused ? "Unpause" : "Pause";
+    const label = state.paused ? "Resume" : "Pause";
+    pauseBtn.querySelector("span").textContent = label;
+    pauseBtn.setAttribute("aria-label", label + " workspace");
+    pauseBtn.querySelector("path").setAttribute("d", state.paused ? "M5 3v14l11-7Z" : "M7 5v10M13 5v10");
+    const toggle = document.getElementById("console-pause");
+    toggle.setAttribute("aria-label", label + " workspace");
+    toggle.querySelector("span").textContent = label;
+    toggle.classList.toggle("is-paused", state.paused);
+    document.getElementById("planner-live-banner").hidden = !state.plannerBusy || state.paused;
+    for (const id of ["btn-run-planner", "btn-queue-planner", "btn-agents-run-planner"]) {
+      const btn = document.getElementById(id);
+      btn.disabled = state.plannerBusy;
+      btn.setAttribute("aria-busy", String(state.plannerBusy));
+    }
     pauseBtn.classList.toggle("is-paused", state.paused);
 
     const pauseBanner = document.getElementById("pause-banner");
@@ -1219,62 +1251,135 @@
     const activeQueueCount = state.actions.filter(
       (a) => a.status === "pending" || a.status === "undo_window"
     ).length;
+    renderReadout(activeQueueCount);
     const badge = document.getElementById("nav-queue-badge");
     badge.textContent = String(activeQueueCount);
     badge.classList.toggle("zero", activeQueueCount === 0);
-
-    const heroCount = document.getElementById("hero-queue-count");
-    if (heroCount) heroCount.textContent = String(activeQueueCount);
 
     const streamDot = document.getElementById("nav-stream-dot");
     streamDot.classList.toggle("paused", !state.liveStream || state.paused);
 
     document.querySelectorAll("nav.primary-nav a").forEach((link) => {
-      link.classList.toggle("active", link.dataset.nav === state.activeTab);
+      const active = link.dataset.nav === state.activeTab;
+      link.classList.toggle("active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
     });
   }
 
-  function renderSchedule() {
-    const cookCount = state.schedule.filter((d) => d.type === "cook").length;
-    const bistroCount = state.schedule.filter((d) => d.type === "restaurant").length;
-    const pendingCount = state.actions.filter(
-      (a) => a.status === "pending" || a.status === "undo_window"
-    ).length;
+  function renderReadout(count) {
+    const display = document.getElementById("console-readout");
+    const countdown = state.actions.find((act) => act.status === "undo_window");
+    if (state.paused) display.textContent = "Paused";
+    else if (countdown) display.innerHTML = `Undo 00:<span data-countdown="${countdown.id}">${String(countdown.undoLeft).padStart(2, "0")}</span>`;
+    else if (state.plannerBusy) display.textContent = "Planning";
+    else display.textContent = count ? `${String(count).padStart(2, "0")} queued` : "All clear";
+  }
 
-    const metricsEl = document.getElementById("hero-metrics");
-    metricsEl.innerHTML = `
-      <span class="tag tag-ok tabular">${cookCount} home-cooked</span>
-      <span class="tag tag-accent tabular">${bistroCount} restaurant nights</span>
-      <span class="tag tabular">${pendingCount} in Queue</span>
-      <span class="tag mono">Dial: ${escapeHtml(state.authorityMode)}</span>
+  // The schedule and queue share one order, its votes and its Undo window.
+  function familyCart() {
+    return state.actions.find((act) => act.id === "act-101");
+  }
+
+  function renderCart() {
+    const cart = familyCart();
+    const note = document.getElementById("cart-note");
+    const action = document.getElementById("cart-action");
+    const status = document.getElementById("cart-progress");
+    document.getElementById("cart-total").textContent = "$" + cart.payload.total_usd.toFixed(2);
+    const pending = cart.status === "pending";
+    const counting = cart.status === "undo_window";
+    const voted = cart.approvals.includes(state.actor);
+    const blocked = state.agents.some((a) => a.id === cart.executor && a.status === "revoked");
+
+    action.disabled = false;
+    if (pending && blocked) {
+      note.textContent = "The grocery runner is disconnected. Reconnect it before checkout.";
+      action.textContent = "View settings";
+    } else if (pending) {
+      note.textContent = voted
+        ? "Maya approved the planner’s cart. Orders over $100 need a second vote."
+        : canWrite()
+          ? `Maya voted yes. Approve as ${currentMember().name} to start the ${state.undoSeconds}-second Undo window.`
+          : "Leo can see the cart, but guests can’t approve it. Sam can cast the second vote.";
+      action.textContent = voted || !canWrite() ? "Switch to Sam" : `Approve as ${currentMember().name}`;
+      action.disabled = state.paused;
+    } else if (counting) {
+      note.textContent = state.paused
+        ? "Checkout is paused. You can still undo this order."
+        : `${cart.approvals.map((id) => MEMBERS[id].name).join(" and ")} approved. The grocery runner is waiting to check out.`;
+      action.textContent = canWrite() ? "Undo order" : "Switch to Sam";
+    } else {
+      note.textContent = cart.status === "succeeded"
+        ? cart.receipt
+        : `${cart.receipt}. The grocery runner didn’t place the order.`;
+      action.textContent = "See activity";
+    }
+    if (counting) {
+      status.innerHTML = `<span data-countdown="${cart.id}">${cart.undoLeft}</span>s left`;
+    } else if (pending) {
+      status.textContent = `${cart.approvals.length} of ${cart.requiredVotes} votes`;
+    } else {
+      status.textContent = cart.status === "succeeded" ? "Ordered" : "Stopped";
+    }
+    document.getElementById("order-slip").dataset.status = cart.status;
+    document.getElementById("cart-detail").innerHTML = `
+      <div>
+        <strong>${escapeHtml(cart.payload.store)} · ${escapeHtml(cart.payload.delivery_window)}</strong>
+        <p class="small muted">In the cart: ${cart.payload.items.map(escapeHtml).join(", ")}.</p>
+      </div>
+      <button type="button" class="btn" data-jump="queue">Review queue</button>
     `;
+  }
 
+  function handleCartAction() {
+    const cart = familyCart();
+    if (cart.status === "pending") {
+      if (state.agents.some((a) => a.id === cart.executor && a.status === "revoked")) setTab("settings");
+      else if (cart.approvals.includes(state.actor) || !canWrite()) switchActor("sam");
+      else approveAction(cart.id);
+    } else if (cart.status === "undo_window") {
+      if (canWrite()) undoAction(cart.id);
+      else switchActor("sam");
+    } else {
+      state.logFilters = logFilters(cart.boundHash);
+      setTab("agents");
+      document.getElementById("log-search").focus({ preventScroll: true });
+      document.getElementById("event-ledger").scrollIntoView({ block: "center", behavior: "instant" });
+    }
+  }
+
+  function renderSchedule() {
+    renderCart();
+    const connected = state.agents.filter((a) => a.status === "connected").length;
+    document.getElementById("agent-count").textContent = `${connected} ${connected === 1 ? "agent" : "agents"} connected`;
+    const count = (type) => state.schedule.filter((d) => d.type === type).length;
+    document.getElementById("meal-counts").textContent =
+      `${count("cook")} at home · ${count("restaurant")} out · ${count("grocery")} grocery delivery`;
+
+    const category = { cook: "Cook at home", restaurant: "Restaurant", grocery: "Grocery delivery" };
     const grid = document.getElementById("schedule-grid");
     grid.innerHTML = state.schedule
       .map((day) => {
-        const artSrc = ART[day.type] || ART.cook;
-        const toneClass =
-          day.statusTone === "ok"
-            ? "tag-ok"
-            : day.statusTone === "accent"
-              ? "tag-accent"
-              : day.statusTone === "warn"
-                ? "tag-warn"
-                : "";
+        const art = day.art
+          ? `<span class="meal-art ${day.art}" aria-hidden="true"></span>`
+          : `<img class="day-art" src="${ART[day.type]}" alt="">`;
+        const tone = day.statusTone === "muted" ? "" : `tag-${day.statusTone}`;
         return `
           <article class="day-card ${day.isToday ? "is-today" : ""} ${day.isFresh ? "is-fresh" : ""}">
             <div class="day-head">
-              <span class="day-name">${escapeHtml(day.day)}</span>
-              ${day.isToday ? '<span class="day-today-pill">Today</span>' : `<span class="day-date">${escapeHtml(day.date)}</span>`}
+              <span class="day-name">${day.day}</span>
+              <span class="day-date">${day.isToday ? "Today" : day.date}</span>
             </div>
-            <div class="day-art-wrap">
-              <img class="day-art" src="${artSrc}" alt="" loading="lazy">
-            </div>
-            <div class="day-title">${escapeHtml(day.title)}</div>
+            <div class="day-art-wrap">${art}</div>
+            <div class="day-title"><span class="sr-only">${category[day.type]}: </span>${escapeHtml(day.title)}</div>
             <div class="day-context">${escapeHtml(day.context)}</div>
             <div class="day-foot">
-              <span class="tag ${toneClass}">${escapeHtml(day.statusLabel)}</span>
-              <button type="button" class="btn day-swap-btn" data-swap-day="${day.id}">Propose swap</button>
+              <span class="tag ${tone}">${escapeHtml(day.statusLabel)}</span>
+              <button type="button" class="day-swap-btn" data-swap-day="${day.id}" aria-label="Propose swap for ${day.day}" ${state.plannerBusy ? "disabled" : ""}>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14l-3-3m3 11H3l3 3"/></svg>
+                Swap
+              </button>
             </div>
           </article>
         `;
@@ -1304,9 +1409,9 @@
                   ${voted ? "Upvoted" : "Upvote"} (${s.votes.length})
                 </button>
                 ${
-                  s.sentToPlanner
+                  s.sentToPlanner || s.blocked
                     ? ""
-                    : `<button type="button" class="btn btn-sm" data-plan-sug="${s.id}">Send to Planner</button>`
+                    : `<button type="button" class="btn btn-sm" data-plan-sug="${s.id}" ${state.plannerBusy ? "disabled" : ""}>Send to planner</button>`
                 }
               </div>
             </div>
@@ -1317,14 +1422,13 @@
 
     // Composer personalization
     const member = currentMember();
+    document.getElementById("btn-muse-submit").disabled = state.plannerBusy;
     document.getElementById("composer-heading").textContent = `Ask ${member.name}'s Muse`;
     document.getElementById("composer-agent-tag").textContent = member.agent;
     const roleHint = document.getElementById("demo-role-hint");
-    if (member.role === "guest") {
-      roleHint.innerHTML = `Acting as <strong>Leo (guest)</strong>: Leo's Muse can post meal cravings for the family, while checkout approvals and Pantry edits stay protected by Sourdough RBAC.`;
-    } else {
-      roleHint.innerHTML = `Acting as <strong>${member.name} (${member.role})</strong>: Try switching <strong>Act as</strong> in the top bar to Sam to cast the 2nd Quorum vote, or to Leo to watch guest blocks and Postgres RLS in action.`;
-    }
+    roleHint.textContent = member.role === "guest"
+      ? "Leo can suggest dinner. Guests can’t approve orders or edit pantry notes."
+      : `You’re acting as ${member.name}. Switch to Leo to see what a guest can do.`;
   }
 
   function renderRefereeHtml(ref) {
@@ -1372,15 +1476,15 @@
             <div>
               <div class="between align-center">
                 <div class="queue-summary">${escapeHtml(act.title)}</div>
-                <span class="tag tag-accent mono tabular">${act.undoLeft}s until ${escapeHtml(act.executor)} runs</span>
+                <span class="tag tag-accent mono tabular undo-time"><span data-countdown="${act.id}">${act.undoLeft}</span>s until ${escapeHtml(act.executor)} runs</span>
               </div>
               <div class="undo-bar-wrap">
-                <div class="undo-track"><div class="undo-fill" style="width:${pct}%"></div></div>
-                <span class="small muted">Approved bound to <span class="mono">${escapeHtml(act.boundHash.slice(0, 22))}...</span></span>
+                <div class="undo-track"><div class="undo-fill" data-progress="${act.id}" style="width:${pct}%"></div></div>
+                <span class="small muted">Approved payload <span class="mono">${escapeHtml(act.boundHash.slice(0, 22))}...</span></span>
               </div>
               <div class="row">
                 <button type="button" class="btn-danger btn-sm" data-undo="${act.id}">Undo now</button>
-                <button type="button" class="btn btn-sm" data-run-now="${act.id}">Run ${escapeHtml(act.executor)} now</button>
+                <button type="button" class="btn btn-sm" data-run-now="${act.id}" ${!canWrite() || state.paused ? "disabled" : ""}>Run ${escapeHtml(act.executor)} now</button>
               </div>
             </div>
           </div>
@@ -1803,15 +1907,30 @@
     if (!MEMBERS[actorId]) return;
     state.actor = actorId;
     const m = MEMBERS[actorId];
-    const privVisible = state.pantry.filter((k) => k.visibility === "private" && k.owner === actorId).length;
-    showToast(`Now acting as ${m.name} (${m.role}). ${privVisible} personal private Pantry row visible under RLS.`);
+    if (state.activeTab !== "schedule") showToast(`Now acting as ${m.name} (${m.role}).`);
     renderAll();
   }
 
   // Event listeners
   function bindEvents() {
+    document.getElementById("console-pause").addEventListener("click", () => {
+      document.getElementById("btn-pause-toggle").click();
+    });
+    document.getElementById("cart-action").addEventListener("click", handleCartAction);
+    document.getElementById("cart-toggle").addEventListener("click", (ev) => {
+      const detail = document.getElementById("cart-detail");
+      detail.hidden = !detail.hidden;
+      ev.currentTarget.setAttribute("aria-expanded", String(!detail.hidden));
+      ev.currentTarget.textContent = detail.hidden ? "View cart" : "Hide cart";
+    });
+
     // Nav & jump buttons
     document.addEventListener("click", (ev) => {
+      if (ev.target.closest(".skip-link")) {
+        ev.preventDefault();
+        document.getElementById("app-main").focus();
+        return;
+      }
       const nav = ev.target.closest("[data-nav]");
       if (nav) {
         ev.preventDefault();
@@ -1888,6 +2007,7 @@
           sug.votes.push(state.actor);
         }
         renderSchedule();
+        document.querySelector(`[data-vote-sug="${sug.id}"]`).focus({ preventScroll: true });
         return;
       }
 
@@ -1895,7 +2015,6 @@
       if (planSug) {
         const sug = state.suggestions.find((s) => s.id === planSug.dataset.planSug);
         if (!sug) return;
-        sug.sentToPlanner = true;
         runPlannerSweep({
           dayId: sug.dayHint.toLowerCase().slice(0, 3),
           dayStatus: "Drafted in Queue",
@@ -1917,7 +2036,7 @@
             { label: "allergy_conflict", value: 0.02, tone: "ok" },
           ],
           riskEscalated: false,
-        });
+        }, sug);
         return;
       }
 
@@ -1943,7 +2062,7 @@
       const runNowBtn = ev.target.closest("[data-run-now]");
       if (runNowBtn) {
         const act = state.actions.find((a) => a.id === runNowBtn.dataset.runNow);
-        if (act && act.status === "undo_window") {
+        if (act && act.status === "undo_window" && canWrite() && !state.paused) {
           executeAction(act);
         }
         return;
@@ -2073,6 +2192,12 @@
       }
 
       state.paused = !state.paused;
+      const now = performance.now();
+      for (const act of state.actions) {
+        if (act.status !== "undo_window") continue;
+        if (state.paused) act.remainingMs = Math.max(0, act.undoUntil - now);
+        else act.undoUntil = now + act.remainingMs;
+      }
       state.policyGen += 1;
       addEvent({
         actor: state.actor,
@@ -2102,7 +2227,11 @@
       state = initialState();
       hydrateHashes();
       state.activeTab = keepTab;
-      showToast("Demo state reset to fresh Miller Family Kitchen seed.");
+      const detail = document.getElementById("cart-detail");
+      if (!detail.hidden) document.getElementById("cart-toggle").click();
+      document.getElementById("muse-form").reset();
+      document.getElementById("pantry-form").reset();
+      showToast("The Miller kitchen is back to Monday morning.");
       renderAll();
     });
 
@@ -2124,7 +2253,7 @@
       const isRestaurant = lower.includes("book") || lower.includes("table") || lower.includes("sushi") || lower.includes("patio") || lower.includes("restaurant");
       const hasPeanut = lower.includes("peanut") || lower.includes("satay") || lower.includes("almond");
 
-      state.suggestions.unshift({
+      const suggestion = {
         id: `sug-${Date.now()}`,
         agent: member.agent,
         author: member.name,
@@ -2134,8 +2263,10 @@
           ? "Flagged by System-1 allergy check: conflicts with Leo's Pantry safety rule (kb-1)."
           : `Proposed live by ${member.agent} over MCP 2026-07-28.`,
         votes: [member.id],
-        sentToPlanner: autoQueue && !hasPeanut,
-      });
+        sentToPlanner: false,
+        blocked: hasPeanut,
+      };
+      state.suggestions.unshift(suggestion);
 
       addEvent({
         actor: member.agent,
@@ -2169,6 +2300,7 @@
       }
 
       if (autoQueue && !state.paused) {
+        renderSchedule();
         runPlannerSweep({
           dayId: isRestaurant ? "sun" : "thu",
           dayStatus: isRestaurant ? "Table in Queue" : "Cart in Queue",
@@ -2197,7 +2329,7 @@
             { label: "allergy_conflict", value: 0.02, tone: "ok" },
           ],
           riskEscalated: isRestaurant,
-        });
+        }, suggestion);
       } else {
         showToast(`${member.agent} posted your suggestion to the family board.`, "ok");
         renderAll();
@@ -2231,6 +2363,10 @@
     document.getElementById("btn-agents-runner-tick").addEventListener("click", () => {
       const ready = state.actions.find((a) => a.status === "undo_window");
       if (ready) {
+        if (!canWrite() || state.paused) {
+          showToast("The runner can’t run early while paused or as a guest.", "danger");
+          return;
+        }
         executeAction(ready);
         return;
       }
@@ -2271,7 +2407,7 @@
       renderAgents();
     });
     document.getElementById("btn-clear-filters").addEventListener("click", () => {
-      state.logFilters = { search: "", who: "all", area: "all", impact: "all", showRoutine: false };
+      state.logFilters = logFilters();
       renderAgents();
     });
 
@@ -2373,24 +2509,25 @@
     });
   }
 
-  // 1-second Undo countdown ticker
+  // Update timers in place. Replacing the queue would discard focus and open payloads.
   window.setInterval(() => {
     if (state.paused) return;
-    let changed = false;
-    state.actions.forEach((act) => {
-      if (act.status === "undo_window") {
-        act.undoLeft -= 1;
-        changed = true;
-        if (act.undoLeft <= 0) {
-          executeAction(act);
-        }
+    for (const act of state.actions) {
+      if (act.status !== "undo_window") continue;
+      const seconds = Math.ceil((act.undoUntil - performance.now()) / 1000);
+      if (seconds === act.undoLeft) continue;
+      act.undoLeft = seconds;
+      if (act.undoLeft <= 0) {
+        executeAction(act);
+        continue;
       }
-    });
-    if (changed) {
-      renderTopbar();
-      renderQueue();
+      document.querySelectorAll(`[data-countdown="${act.id}"]`).forEach((el) => {
+        el.textContent = el.closest("#console-readout") ? String(act.undoLeft).padStart(2, "0") : String(act.undoLeft);
+      });
+      const bar = document.querySelector(`[data-progress="${act.id}"]`);
+      bar.style.width = `${(act.undoLeft / act.undoTotal) * 100}%`;
     }
-  }, 1000);
+  }, 100);
 
   // Live gentle stream heartbeat every 14 seconds when enabled
   window.setInterval(() => {
