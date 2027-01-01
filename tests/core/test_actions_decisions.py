@@ -184,7 +184,7 @@ def test_quorum_requires_two_distinct_humans_and_correlation_invalidates_stale(
     )
     assert item["required_approvals"] == 2
 
-    # First human votes twice — still only 1 distinct human.
+    # First human votes twice: still only 1 distinct human.
     v1 = actions.approve_action(alice, item["id"], bound_hash=item["bound_hash"])
     assert v1["status"] == "pending"
     v1_dup = actions.approve_action(alice, item["id"], bound_hash=item["bound_hash"])

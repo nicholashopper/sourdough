@@ -4,7 +4,7 @@ This document summarizes Sourdough's trust boundaries, invariants, and defense-i
 
 ## 1. Multi-Tenant Isolation (Postgres 17 RLS)
 
-Every tenant-scoped table—plus `workspace` and `user_account`—enables and forces Row-Level Security (`ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY`).
+Every tenant-scoped table (plus `workspace` and `user_account`) enables and forces Row-Level Security (`ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY`).
 
 - **Role switching:** `core/db.py:tx()` executes `SET LOCAL ROLE sourdough_app` (`NOLOGIN NOBYPASSRLS`) on every transaction and sets transaction-local `app.workspace_id` and `app.user_id` via `set_config(..., true)`.
 - **Fail-closed defaults:** When no workspace context is bound, `app_workspace_id()` returns `NULL`. Every tenant table reads zero rows and rejects every insert.
@@ -53,4 +53,4 @@ Regardless of a workspace's authority dial (`auto`, `rule_escalated`, `approve`,
 - **Signed one-time flash cookies:** Banner messages use signed `HttpOnly` cookies rather than reflected query parameters.
 - **Safe redirects:** Next-URL redirects validate same-origin relative paths before executing any action or error handler.
 - **Postgres rate limiting:** Auth endpoints (`/login`, `/bootstrap`, `/join`, `/oauth/register`) enforce IP-keyed limits via `auth_rate_bucket`; `/mcp` enforces per-token limits via `rate_bucket`.
-- **Opaque MCP errors:** Unexpected exceptions in `tools/call` log the full traceback server-side and return an opaque `internal_error` with a `request_id`—never raw exception text.
+- **Opaque MCP errors:** Unexpected exceptions in `tools/call` log the full traceback server-side and return an opaque `internal_error` with a `request_id`, never raw exception text.

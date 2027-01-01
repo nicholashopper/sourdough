@@ -16,11 +16,11 @@
     "hero-kitchen-lab.png": {
       "path": "assets/brand/hero-kitchen-lab.png",
       "static_path": "src/sourdough/surfaces/static/brand/hero-kitchen-lab.png",
-      "job_uuid": "f658ac05-bd36-4269-8b5a-35679b67d415",
-      "index": 1,
-      "sref": null,
-      "dimensions": "1002x616",
-      "subject": "Matte alabaster ceramic sourdough starter crock with clear glass lid beside matte obsidian cast-iron Dutch oven with brushed steel knob and safety-orange tactile authority dial"
+      "job_uuid": "d8c8451e-06c6-4d09-9214-57d132c5cad1",
+      "index": 0,
+      "sref": "https://cdn.midjourney.com/f658ac05-bd36-4269-8b5a-35679b67d415/0_1.png",
+      "dimensions": "1100x670",
+      "subject": "Unified matte alabaster and brushed-steel sourdough baking console holding a golden-brown scored sourdough boule beside a clear glass jar of bubbling starter, with a safety-orange rotary authority dial and brushed-steel toggle switch (zero floor shadow)"
     },
     "icon-starter.png": {
       "path": "assets/brand/icon-starter.png",
@@ -79,9 +79,9 @@
     "social-preview.png": {
       "path": "assets/social-preview.png",
       "static_path": null,
-      "job_uuid": "f658ac05-bd36-4269-8b5a-35679b67d415",
-      "index": 1,
-      "sref": null,
+      "job_uuid": "d8c8451e-06c6-4d09-9214-57d132c5cad1",
+      "index": 0,
+      "sref": "https://cdn.midjourney.com/f658ac05-bd36-4269-8b5a-35679b67d415/0_1.png",
       "dimensions": "1280x640",
       "subject": "GitHub OpenGraph social preview compositing hero-kitchen-lab.png on a matte alabaster Industrial Kitchen-Lab engineering spec plate"
     }

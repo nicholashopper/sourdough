@@ -46,9 +46,9 @@ git apply --3way core-upgrade.patch
 
 ## Handling Migrations
 
-- Core migrations live in the `0001`–`0099` range.
+- Core migrations live in the `0001` to `0099` range.
 - Put all domain migrations in `0100+` (`0110_...`, `0120_...`) so numbers never collide.
-- Never edit an already-applied migration file in place on a production database. If an upstream core change modifies an initial migration (`0001`–`0004`) for fresh installs, create a forward-only additive migration in your fork (for example `0095_add_auth_rate_bucket.sql`) to alter existing production tables safely.
+- Never edit an already-applied migration file in place on a production database. If an upstream core change modifies an initial migration (`0001` to `0004`) for fresh installs, create a forward-only additive migration in your fork (for example `0095_add_auth_rate_bucket.sql`) to alter existing production tables safely.
 
 ## Verify After Upgrading
 

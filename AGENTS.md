@@ -1,4 +1,4 @@
-# AGENTS.md — Sourdough Coding-Agent Constitution
+# AGENTS.md: Sourdough Coding-Agent Constitution
 
 Read `docs/CONTEXT.md` before changing domain behavior. Sourdough is MIT-licensed; keep every edit clean, direct, and self-contained.
 

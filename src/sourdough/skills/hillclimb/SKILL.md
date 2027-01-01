@@ -9,9 +9,9 @@ Use this loop whenever you add domain rules, refine System-1 decision prompts, o
 
 ## Eval Tiers
 
-1. `non_negotiable` (`evals/datasets/non_negotiable.jsonl`) — Hard security and isolation invariants. Must pass at **100%**. Never weaken or delete a `non_negotiable` case.
-2. `core` (`evals/datasets/core_example.jsonl`) — Baseline domain quality ratcheted in `evals/baselines.json`. Must stay at or above the recorded floor.
-3. `stretch` (`evals/datasets/stretch_example.jsonl`) — Frontier goals. Reported as an advisory score; never blocks CI.
+1. `non_negotiable` (`evals/datasets/non_negotiable.jsonl`): Hard security and isolation invariants. Must pass at **100%**. Never weaken or delete a `non_negotiable` case.
+2. `core` (`evals/datasets/core_example.jsonl`): Baseline domain quality ratcheted in `evals/baselines.json`. Must stay at or above the recorded floor.
+3. `stretch` (`evals/datasets/stretch_example.jsonl`): Frontier goals. Reported as an advisory score; never blocks CI.
 
 ## Loop
 

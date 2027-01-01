@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/brand/hero-kitchen-lab.png" width="560" alt="Sourdough Industrial Kitchen-Lab: matte ceramic starter crock beside an obsidian cast-iron Dutch oven with a safety-orange authority dial" />
+  <img src="assets/brand/hero-kitchen-lab.png" width="540" alt="Sourdough Industrial Kitchen-Lab console: golden scored sourdough boule beside a clear glass starter jar on an alabaster and brushed-steel bench with a safety-orange authority dial and toggle switch" />
 </p>
 
 <h1 align="center">Sourdough</h1>
@@ -24,7 +24,7 @@ Most AI app templates bolt a chat box onto a server-side agent loop. You pay per
 Sourdough flips the architecture:
 
 - **Your humans bring their own frontier agents** (Codex, Cursor, Gemini CLI / Antigravity, OpenCode, or any OAuth 2.1 MCP client). All reasoning, drafting, and tool planning runs inside the harness they already pay for.
-- **Your server stays deterministic, cheap, and tiny (~3,500 LOC core).** Postgres 17 enforces Row-Level Security on every query. FastAPI serves a clean human web workbench plus a stateless `/mcp` endpoint. An optional System-1 decision model acts strictly as a read-side policy referee—never a generative loop.
+- **Your server stays deterministic, cheap, and tiny (~3,500 LOC core).** Postgres 17 enforces Row-Level Security on every query. FastAPI serves a clean human web workbench plus a stateless `/mcp` endpoint. An optional System-1 decision model acts strictly as a read-side policy referee, never a generative loop.
 - **It is a forkable starter, not a framework.** Clone the repo, run one command (`sd eject-example`) to remove the starter notes slice, and let your coding agent build vertical slices straight onto a legible, lint-guarded core.
 
 > **One non-negotiable house rule:** Regardless of workspace settings, **non-human actors and read-only guests can never approve actions, skip the Undo window, weaken authority settings, or unpause a workspace.**
@@ -43,7 +43,7 @@ Sourdough flips the architecture:
 
 ---
 
-## <img src="assets/brand/icon-starter.png" width="44" align="absmiddle" alt="" /> Step 1 — Wake the Starter (60 Seconds, Zero API Keys)
+## <img src="assets/brand/icon-starter.png" width="44" align="absmiddle" alt="" /> Step 1: Wake the Starter (60 Seconds, Zero API Keys)
 
 ```bash
 docker compose up --build
@@ -69,7 +69,7 @@ curl -sS -X POST http://localhost:8000/mcp \
 
 ---
 
-## <img src="assets/brand/icon-slice.png" width="44" align="absmiddle" alt="" /> Step 2 — Feed It Your Domain
+## <img src="assets/brand/icon-slice.png" width="44" align="absmiddle" alt="" /> Step 2: Feed It Your Domain
 
 Sourdough ships with one minimal starter slice (`example_notes`) proving direct audited CRUD (`workspace_note`) alongside a gated action (`note.dispatch`) across HTML, REST, and MCP.
 
@@ -106,7 +106,7 @@ Imports flow strictly downward. Sibling features never import each other; cross-
 
 ---
 
-## <img src="assets/brand/icon-dial.png" width="44" align="absmiddle" alt="" /> Step 3 — Set the Authority Dial & Safety Latch
+## <img src="assets/brand/icon-dial.png" width="44" align="absmiddle" alt="" /> Step 3: Set the Authority Dial & Safety Latch
 
 Direct edits (`note_create`, `kb_create`) write immediately and record an `audit_log` entry. External or irreversible actions register an `ActionKindSpec` and flow through the workspace **Authority Dial**:
 
@@ -122,16 +122,16 @@ Every governed action is protected by five mechanical latches:
 1. **Cryptographic `bound_hash`:** Approvals sign the canonical SHA-256 hash of `(kind, payload)`. Any edit between review and approval fails closed with `409 hash_mismatch`.
 2. **Undo window + live sweeper:** Approved actions wait for `undo_seconds` with a live countdown in `/queue` so accidental taps cancel cleanly. Once the window closes, the background sweeper (or standalone `sd worker`) claims and runs the executor outside any Postgres transaction.
 3. **Global Pause switch & `policy_gen`:** Flipping **Pause** halts every new proposal, approval, and execution immediately and bumps `policy_gen` so pre-pause proposals cannot sneak through.
-4. **Crash-safe `delivery_uncertain`:** If a remote call times out or a worker crashes mid-flight (`claim_expires_at` expires), the sweeper freezes the action as `uncertain`. Sourdough **never auto-retries** uncertain side effects—a human verifies remote state and resolves it explicitly.
+4. **Crash-safe `delivery_uncertain`:** If a remote call times out or a worker crashes mid-flight (`claim_expires_at` expires), the sweeper freezes the action as `uncertain`. Sourdough **never auto-retries** uncertain side effects. A human verifies remote state and resolves it explicitly.
 5. **Optional System-1 referee (`core/decisions.py`):** Plug in **Gemini Decisions** (`gemini`), **TypeSafe Jev** (`jev`), **OpenAI Decisions** (`openai`), local **Clef** (`local_clef`), or any `custom_http` endpoint to score proposals outside the agent's context window. Defaults to `none` with explicit per-question `on_unavailable` (`skip` | `escalate` | `block`).
 
 ---
 
-## <img src="assets/brand/icon-bake.png" width="44" align="absmiddle" alt="" /> Step 4 — Bake Until 95% (Hillclimb Evals)
+## <img src="assets/brand/icon-bake.png" width="44" align="absmiddle" alt="" /> Step 4: Bake Until 95% (Hillclimb Evals)
 
 Sourdough ships a deterministic 3-tier eval harness (`uv run sd eval --all`) and a built-in coding-agent hillclimb loop (`src/sourdough/skills/hillclimb/SKILL.md`):
 
-- **`non_negotiable` (100% hard gate):** Security and isolation invariants—RLS tenant separation, private KB isolation, human-only approvals, guest read-only boundaries, Undo window bypass blocks, and OAuth/agent revocation. Never weakened.
+- **`non_negotiable` (100% hard gate):** Security and isolation invariants: RLS tenant separation, private KB isolation, human-only approvals, guest read-only boundaries, Undo window bypass blocks, and OAuth/agent revocation. Never weakened.
 - **`core` (ratcheted in `evals/baselines.json`):** Starter scaffold covering policy routing and KB retrieval. As you feed Sourdough your own domain cases, ratchet your `core` floor upward toward **95%+** without overfitting.
 - **`stretch` (advisory frontier):** Hard edge cases tracked without blocking CI until ready to promote into `core`.
 
@@ -141,7 +141,7 @@ uv run sd eval --all --json
 
 ---
 
-## <img src="assets/brand/icon-share.png" width="44" align="absmiddle" alt="" /> Step 5 — Slice & Share
+## <img src="assets/brand/icon-share.png" width="44" align="absmiddle" alt="" /> Step 5: Slice & Share
 
 Sourdough serves **dual-era stateless Streamable HTTP MCP** (`2026-07-28` `server/discover` + `2025-11-25` `initialize` fallback) alongside built-in **OAuth 2.1** (PKCE S256, SSRF-pinned CIMD, and DCR).
 

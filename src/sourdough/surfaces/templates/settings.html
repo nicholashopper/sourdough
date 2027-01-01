@@ -21,7 +21,7 @@
 {% if minted_token %}
 <div class="card card-ok">
   <h2>New Bearer token for <span class="mono">{{ minted_agent }}</span></h2>
-  <p class="small">Copy this secret once — Postgres stores only its SHA-256 hash.</p>
+  <p class="small">Copy this secret once. Postgres stores only its SHA-256 hash.</p>
   <pre>{{ minted_token }}</pre>
   <p class="small muted" style="margin-top: 10px;">Probe MCP discovery immediately:</p>
   <pre>curl -sS -X POST {{ public_url }}/mcp \
@@ -103,10 +103,10 @@
       <label for="role_slug">Agent role</label>
       <select id="role_slug" name="role_slug">
         {% if actor.is_admin %}
-          <option value="">None (roleless — admin only)</option>
+          <option value="">None (roleless, admin only)</option>
         {% endif %}
         {% for r in defined_roles %}
-          <option value="{{ r.slug }}">{{ r.slug }} — {{ r.description }}</option>
+          <option value="{{ r.slug }}">{{ r.slug }}: {{ r.description }}</option>
         {% endfor %}
       </select>
       {% endif %}

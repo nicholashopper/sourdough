@@ -162,8 +162,8 @@ def _convert_exterior_shadows(
         (~bg_mask)
         & (chroma <= shadow_chroma_max)
         & (lum_f >= shadow_lum_min)
-        & (lum_f <= shadow_lum_max)
-        & ((grad <= 32.0) | near_bg)
+        & ((lum_f <= 200.0) | (near_bg & (lum_f <= shadow_lum_max)))
+        & ((grad <= 28.0) | near_bg)
     )
 
     # Seed from pixels touching bg_mask in the lower half of the object silhouette
@@ -316,7 +316,9 @@ def cutout_image(
     white_floor: int = 236,
     max_chroma: int = 14,
     feather_radius: float = 0.8,
+    punch_holes: bool = True,
     convert_shadows: bool = True,
+    drop_shadows: bool = False,
     shadow_chroma: int = 14,
     shadow_lum_min: int = 105,
     shadow_floor: float = 0.45,
@@ -337,9 +339,10 @@ def cutout_image(
     bg_cand = (min_c >= white_floor) & (chroma <= max_chroma)
     bg_mask = _border_flood_fill(bg_cand)
 
-    # 2. Punch out enclosed pure-white studio holes inside dark handles/loops
-    holes = _dark_ring_holes(rgb, bg_mask)
-    bg_mask = bg_mask | holes
+    # 2. Optional punch-out of enclosed pure-white studio holes inside dark handles/loops
+    if punch_holes:
+        holes = _dark_ring_holes(rgb, bg_mask)
+        bg_mask = bg_mask | holes
 
     # 3. Optional conversion of flat neutral-gray exterior cast shadows to translucent ink alpha
     shadow_mask = np.zeros((h, w), dtype=bool)
@@ -358,11 +361,14 @@ def cutout_image(
 
     solid_fg = (~bg_mask) & (~shadow_mask)
 
-    # 4. Build initial float alpha: solid object = 1.0, shadow = translucent, bg = 0.0
+    # 4. Build initial float alpha: solid object = 1.0, shadow = translucent or dropped, bg = 0.0
     alpha = np.zeros((h, w), dtype=np.float32)
     alpha[solid_fg] = 1.0
-    if convert_shadows:
+    if convert_shadows and not drop_shadows:
         alpha[shadow_mask] = shadow_alpha[shadow_mask]
+    if drop_shadows:
+        bg_mask = bg_mask | shadow_mask
+        shadow_mask = np.zeros((h, w), dtype=bool)
 
     # 5. Anti-alias exterior boundary transitions (1-2px rim around solid object)
     fg_rim = solid_fg & _dilate_1px(bg_mask)
@@ -458,7 +464,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--white-floor", type=int, default=236)
     parser.add_argument("--max-chroma", type=int, default=14)
     parser.add_argument("--feather", type=float, default=0.8)
+    parser.add_argument("--no-holes", action="store_true")
     parser.add_argument("--keep-opaque-shadows", action="store_true")
+    parser.add_argument("--drop-shadows", action="store_true")
     parser.add_argument("--shadow-chroma", type=int, default=14)
     parser.add_argument("--shadow-lum-min", type=int, default=105)
     parser.add_argument("--shadow-floor", type=float, default=0.45)
@@ -474,7 +482,9 @@ def main(argv: list[str] | None = None) -> int:
         white_floor=args.white_floor,
         max_chroma=args.max_chroma,
         feather_radius=args.feather,
+        punch_holes=not args.no_holes,
         convert_shadows=not args.keep_opaque_shadows,
+        drop_shadows=args.drop_shadows,
         shadow_chroma=args.shadow_chroma,
         shadow_lum_min=args.shadow_lum_min,
         shadow_floor=args.shadow_floor,
