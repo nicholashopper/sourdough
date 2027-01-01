@@ -2,10 +2,13 @@
 .github
 .venv
 .env
+.local
 .pytest_cache
 .ruff_cache
 __pycache__
 *.pyc
 tests
 docs
+demo
+assets
 *.egg-info

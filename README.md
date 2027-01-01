@@ -9,10 +9,16 @@
 </p>
 
 <p align="center">
+  <a href="https://nicholashopper.github.io/sourdough/"><img src="https://img.shields.io/badge/live%20demo-try%20in%20browser-FF4D00.svg" alt="Live Interactive Demo" /></a>
   <a href="https://github.com/nicholashopper/sourdough/actions/workflows/ci.yml"><img src="https://github.com/nicholashopper/sourdough/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-141413.svg" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/python-3.12%2B-141413.svg" alt="Python 3.12+" />
-  <img src="https://img.shields.io/badge/postgres-17%20RLS-FF4D00.svg" alt="Postgres 17 RLS" />
+  <img src="https://img.shields.io/badge/postgres-17%20RLS-141413.svg" alt="Postgres 17 RLS" />
+</p>
+
+<p align="center">
+  <a href="https://nicholashopper.github.io/sourdough/"><strong>Launch the Interactive Live Demo (The Miller Family Kitchen) &rarr;</strong></a><br/>
+  <sub>Zero install, simulated in your browser: a family of four using personal Muse agents, a scheduled meal planner, grocery and table runners, Quorum approvals, Undo countdowns, RLS Pantry notes, and a live Agent Event Log.</sub>
 </p>
 
 ---
