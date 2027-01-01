@@ -12,6 +12,30 @@
     "safety_orange": "#FF4D00"
   },
   "cutout_pipeline": "scripts/cutout.py",
+  "demo_actor_sheets": {
+    "directory": "demo/assets/actors",
+    "generator": "Midjourney v9",
+    "sref": "https://cdn.midjourney.com/f658ac05-bd36-4269-8b5a-35679b67d415/0_1.png",
+    "sw": 75,
+    "dimensions": "144x144",
+    "sheets": [
+      {
+        "job_uuid": "c45ad020-b5c0-4fea-811a-da17cd6ea77c",
+        "index": 3,
+        "rows": [["maya.webp", "sam.webp"], ["chloe.webp", "leo.webp"]]
+      },
+      {
+        "job_uuid": "342f14bf-8b40-4a66-827d-4ba574ed32b9",
+        "index": 1,
+        "rows": [["maya-muse.webp", "sam-muse.webp"], ["chloe-muse.webp", "leo-muse.webp"]]
+      },
+      {
+        "job_uuid": "085fa734-3674-4289-a42a-26c1e85fbdc9",
+        "index": 3,
+        "rows": [["kitchen-planner.webp", "grocery-runner.webp"], ["table-runner.webp", "system-referee.webp"]]
+      }
+    ]
+  },
   "assets": {
     "hero-kitchen-lab.png": {
       "path": "assets/brand/hero-kitchen-lab.png",

@@ -6,7 +6,6 @@
       id: "maya",
       name: "Maya",
       role: "owner",
-      color: "#FF4D00",
       agent: "maya-muse",
       permissions: "Full control, Pause brake, Authority Dial, Quorum voter",
     },
@@ -14,7 +13,6 @@
       id: "sam",
       name: "Sam",
       role: "admin",
-      color: "#196136",
       agent: "sam-muse",
       permissions: "Manage settings, Pause brake, Quorum voter, Confirm KB",
     },
@@ -22,7 +20,6 @@
       id: "chloe",
       name: "Chloe",
       role: "member",
-      color: "#2563EB",
       agent: "chloe-muse",
       permissions: "Approve queue actions, Quorum voter, Add Pantry facts",
     },
@@ -30,7 +27,6 @@
       id: "leo",
       name: "Leo",
       role: "guest",
-      color: "#7A5AF8",
       agent: "leo-muse",
       permissions: "Read-only guest (cannot approve, edit settings, or write KB)",
     },
@@ -41,6 +37,15 @@
     restaurant: "assets/demo-bistro.png",
     grocery: "assets/demo-grocery.png",
   };
+
+  function actorImage(id) {
+    return `assets/actors/${encodeURIComponent(id.toLowerCase())}.webp`;
+  }
+
+  // Always paired with a visible name, so the portrait doesn't repeat it to screen readers.
+  function actorIcon(id) {
+    return `<img class="actor-icon" src="${actorImage(id)}" width="36" height="36" alt="">`;
+  }
 
   function hashString(input) {
     let h1 = 0xdeadbeef ^ input.length;
@@ -1221,7 +1226,7 @@
   function renderTopbar() {
     const member = currentMember();
     document.getElementById("actor-select").value = state.actor;
-    document.getElementById("actor-dot").style.background = member.color;
+    document.getElementById("current-actor").src = actorImage(member.id);
     document.getElementById("topbar-dial").textContent = state.authorityMode;
 
     const led = document.getElementById("global-led");
@@ -1315,6 +1320,8 @@
         : `${cart.receipt}. The grocery runner didn’t place the order.`;
       action.textContent = "See activity";
     }
+    const actors = pending || counting ? cart.approvals : cart.status === "succeeded" ? [cart.executor] : [];
+    document.getElementById("cart-actors").innerHTML = actors.map(actorIcon).join("");
     if (counting) {
       status.innerHTML = `<span data-countdown="${cart.id}">${cart.undoLeft}</span>s left`;
     } else if (pending) {
@@ -1395,11 +1402,12 @@
         return `
           <div class="stack-item">
             <div class="suggestion-row">
+              ${actorIcon(s.agent)}
               <div>
                 <div class="suggestion-title">${escapeHtml(s.title)}</div>
                 <p class="small muted">${escapeHtml(s.note)}</p>
                 <div class="suggestion-meta">
-                  <span class="tag mono">${escapeHtml(s.agent)}</span>
+                  <span class="mono">${escapeHtml(s.agent)}</span>
                   <span class="tag">${escapeHtml(s.dayHint)}</span>
                   ${s.sentToPlanner ? '<span class="tag tag-ok">In planner</span>' : ""}
                 </div>
@@ -1424,6 +1432,7 @@
     const member = currentMember();
     document.getElementById("btn-muse-submit").disabled = state.plannerBusy;
     document.getElementById("composer-heading").textContent = `Ask ${member.name}'s Muse`;
+    document.getElementById("composer-icon").src = actorImage(member.agent);
     document.getElementById("composer-agent-tag").textContent = member.agent;
     const roleHint = document.getElementById("demo-role-hint");
     roleHint.textContent = member.role === "guest"
@@ -1433,25 +1442,20 @@
 
   function renderRefereeHtml(ref) {
     if (!ref || !ref.scores || !ref.scores.length) return "";
-    const bars = ref.scores
-      .map((s) => {
-        const pct = Math.round(s.value * 100);
-        return `
-          <div class="referee-bar-row">
-            <span class="mono">${escapeHtml(s.label)}</span>
-            <div class="meter-track"><div class="meter-fill ${s.tone || "ok"}" style="width:${pct}%"></div></div>
-            <span class="mono tabular">${s.value.toFixed(2)}</span>
-          </div>
-        `;
-      })
-      .join("");
+    const scores = ref.scores.map((s) => `
+      <dt>${escapeHtml(s.label)}</dt>
+      <dd class="${s.tone || "ok"}">${s.value.toFixed(2)}</dd>
+    `).join("");
     return `
       <div class="referee-box">
-        <div class="between align-center">
-          <span class="small"><strong>System-1 Referee</strong> (<span class="mono">${escapeHtml(ref.provider)}</span>)</span>
-          <span class="tag mono">${escapeHtml(ref.verdict)}</span>
+        <div class="actor-name">
+          ${actorIcon("system-referee")}
+          <div>
+            <strong class="small">System-1 Referee</strong>
+            <div class="mono muted">${escapeHtml(ref.provider)} · ${escapeHtml(ref.verdict)}</div>
+          </div>
         </div>
-        ${bars}
+        <dl class="referee-scores mono tabular">${scores}</dl>
       </div>
     `;
   }
@@ -1512,30 +1516,28 @@
           const alreadyVoted = act.approvals.includes(state.actor);
           const otherVoter = state.actor === "maya" ? "sam" : "maya";
           return `
-            <div class="stack-item queue-item">
+            <div class="stack-item queue-item pending-item">
               <div class="queue-thumb"><img src="${art}" alt=""></div>
-              <div>
-                <div class="between">
-                  <div>
-                    <div class="queue-summary">${escapeHtml(act.title)}</div>
-                    <div class="row">
-                      <span class="tag mono">${escapeHtml(act.kind)}</span>
-                      <span class="tag ${isQuorum ? "tag-accent" : "tag-warn"}">${
-                        isQuorum
-                          ? `Quorum ${act.approvals.length}/${act.requiredVotes}`
-                          : escapeHtml(act.mode)
-                      }</span>
-                      <span class="small muted">by <code>${escapeHtml(act.proposedBy)}</code> &rarr; <code>${escapeHtml(act.executor)}</code> · ${escapeHtml(act.createdAt)}</span>
-                    </div>
-                  </div>
-                  <span class="hash-chip" title="Canonical SHA-256 bound_hash">${escapeHtml(act.boundHash.slice(0, 20))}...</span>
+              <div class="queue-proposal">
+                <div class="queue-summary">${escapeHtml(act.title)}</div>
+                <div class="row">
+                  <span class="tag mono">${escapeHtml(act.kind)}</span>
+                  <span class="tag ${isQuorum ? "tag-accent" : "tag-warn"}">${isQuorum
+                    ? `Quorum ${act.approvals.length}/${act.requiredVotes}`
+                    : escapeHtml(act.mode)}</span>
+                  <span class="small muted">${escapeHtml(act.createdAt)}</span>
                 </div>
-
-                <p class="small mt-12">${escapeHtml(act.reason)}</p>
-                ${renderRefereeHtml(act.referee)}
-
+                <div class="row queue-route mono">
+                  <span class="actor-name">${actorIcon(act.proposedBy)}${escapeHtml(act.proposedBy)}</span>
+                  &rarr;
+                  <span class="actor-name">${actorIcon(act.executor)}${escapeHtml(act.executor)}</span>
+                </div>
+                <p class="small">${escapeHtml(act.reason)}</p>
+              </div>
+              ${renderRefereeHtml(act.referee)}
+              <div class="queue-review">
                 <details>
-                  <summary>Inspect exact signed JSON payload</summary>
+                  <summary>Inspect exact signed JSON payload <span class="mono muted" title="${escapeHtml(act.boundHash)}">${escapeHtml(act.boundHash.slice(0, 20))}…</span></summary>
                   <pre>${escapeHtml(JSON.stringify(act.payload, null, 2))}</pre>
                 </details>
 
@@ -1602,39 +1604,40 @@
 
     const agentLine = (a) => `
       <div class="coverage-agent-line">
-        <span class="row">
+        ${actorIcon(a.id)}
+        <span class="mono">${escapeHtml(a.id)}</span>
+        <span class="last-active muted">
           <span class="led ${a.status === "connected" ? "ok" : "paused"}"></span>
-          <code>${escapeHtml(a.id)}</code>
+          ${a.status === "connected" ? '<span class="sr-only">Connected, last active </span>' : ""}${escapeHtml(a.lastSeen)}
         </span>
-        <span class="small muted">${a.status === "revoked" ? "revoked" : escapeHtml(a.lastSeen)}</span>
       </div>
     `;
 
     document.getElementById("coverage-grid").innerHTML = `
       <div class="coverage-card">
         <div class="between align-center">
-          <h3>Family Muse Agents</h3>
+          <h3>Family Muses</h3>
           <span class="tag tag-ok tabular">${museAgents.filter((a) => a.status === "connected").length}/4 online</span>
         </div>
-        <p class="small muted">Personal BYO agents for Maya, Sam, Chloe, and Leo pitching meals and checking Pantry allergies.</p>
-        <div class="coverage-list">${museAgents.map(agentLine).join("")}</div>
+        <p class="small muted">Each Miller brings their own agent to suggest meals and check the pantry for allergens.</p>
+        <div class="coverage-list muse-list">${museAgents.map(agentLine).join("")}</div>
       </div>
 
       <div class="coverage-card">
         <div class="between align-center">
-          <h3>Schedule Planner</h3>
+          <h3>Planner</h3>
           <span class="tag tag-accent tabular">${pendingTotal} waiting review</span>
         </div>
-        <p class="small muted">Runs on a 6-hour schedule or on demand to balance family calendars, groceries, and restaurant nights.</p>
+        <p class="small muted">Plans meals around the family calendar every six hours or when asked.</p>
         <div class="coverage-list">${plannerAgents.map(agentLine).join("")}</div>
       </div>
 
       <div class="coverage-card">
         <div class="between align-center">
-          <h3>Execution Runners</h3>
+          <h3>Runners</h3>
           <span class="tag tabular">${undoTotal} ready · ${executedTotal} done</span>
         </div>
-        <p class="small muted">Claim approved actions only after the Undo window closes and Workspace Pause is clear.</p>
+        <p class="small muted">Place orders and book tables after the undo window closes. Pausing stops both.</p>
         <div class="coverage-list">${runnerAgents.map(agentLine).join("")}</div>
       </div>
     `;
@@ -1662,6 +1665,7 @@
     document.getElementById("log-visible-count").textContent = `${filtered.length} events shown`;
 
     const ledgerEl = document.getElementById("event-ledger");
+    const focusedEvent = document.activeElement?.dataset.toggleEvent;
     if (filtered.length === 0) {
       ledgerEl.innerHTML = `<div class="notice-muted">No events match your current filters. Enable "Show routine heartbeats" or clear filters to see everything.</div>`;
       return;
@@ -1688,14 +1692,13 @@
             return `
               <div class="event-row ${e.isNew ? "is-new" : ""}">
                 <button type="button" class="event-trigger" data-toggle-event="${e.id}" aria-expanded="${open}">
-                  <div class="event-main">
-                    <span class="event-time tabular">${escapeHtml(e.time)}</span>
-                    <span class="event-text"><strong>${escapeHtml(e.actor)}</strong> ${escapeHtml(e.text)}</span>
-                  </div>
-                  <div class="event-meta">
+                  <span class="event-time tabular">${escapeHtml(e.time)}</span>
+                  ${actorIcon(e.actor)}
+                  <span class="event-text"><strong>${escapeHtml(MEMBERS[e.actor]?.name || e.actor)}</strong> ${escapeHtml(e.text)}</span>
+                  <span class="event-meta">
                     <span class="tag ${toneClass}">${escapeHtml(e.badge)}</span>
                     <span class="small muted">${open ? "Hide" : "Inspect"}</span>
-                  </div>
+                  </span>
                 </button>
                 <div class="event-detail" ${open ? "" : "hidden"}>
                   <div class="detail-kv">
@@ -1720,6 +1723,9 @@
         `;
       })
       .join("");
+    if (focusedEvent) {
+      ledgerEl.querySelector(`[data-toggle-event="${CSS.escape(focusedEvent)}"]`)?.focus({ preventScroll: true });
+    }
   }
 
   function renderPantry() {
@@ -1784,7 +1790,7 @@
               </div>
               <p class="small mt-12">${escapeHtml(item.body)}</p>
               <div class="between align-center mt-12">
-                <span class="small muted">Updated by <code>${escapeHtml(item.updatedBy)}</code></span>
+                <span class="actor-name small muted">${actorIcon(item.updatedBy)}Updated by ${escapeHtml(item.updatedBy)}</span>
                 ${
                   !item.confirmed
                     ? `<button type="button" class="btn-ok btn-sm" data-confirm-kb="${item.id}">Confirm fact</button>`
@@ -1834,10 +1840,10 @@
         const connected = a.status === "connected";
         return `
           <tr>
-            <td><code>${escapeHtml(a.id)}</code></td>
+            <td><span class="actor-name mono">${actorIcon(a.id)}${escapeHtml(a.id)}</span></td>
             <td>${escapeHtml(a.owner)} · <span class="muted">${escapeHtml(a.role)}</span></td>
             <td><span class="mono">${escapeHtml(a.scope)}</span></td>
-            <td class="small muted">${escapeHtml(a.lastSeen)}</td>
+            <td class="small muted">${connected ? escapeHtml(a.lastSeen) : "—"}</td>
             <td><span class="tag ${connected ? "tag-ok" : "tag-danger"}">${connected ? "connected" : "revoked"}</span></td>
             <td>
               <button type="button" class="btn btn-sm ${connected ? "btn-danger" : "btn-ok"}" data-toggle-agent="${a.id}" ${
@@ -1856,8 +1862,8 @@
         return `
           <tr>
             <td>
-              <span class="row">
-                <span class="actor-dot" style="background:${m.color}"></span>
+              <span class="actor-name">
+                ${actorIcon(m.id)}
                 <strong>${escapeHtml(m.name)}</strong>
               </span>
             </td>
