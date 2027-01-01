@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Sourdough{% endblock %}
+{% block content %}
+<div class="auth-stage {% if not allow_signup %}narrow{% endif %}">
+  <div class="auth-head">
+    <img
+      class="hero-plate"
+      src="/static/brand/hero-kitchen-lab.png"
+      alt="Sourdough starter crock and precision Dutch oven with authority dial"
+      onerror="this.style.display='none'"
+    >
+    <h1>Sourdough</h1>
+    <p class="muted prose">A living workspace starter for humans and their BYO MCP agents.</p>
+  </div>
+
+  {% if error %}
+    <div class="banner-paused" role="alert">
+      <span class="led paused" aria-hidden="true"></span>
+      <span>{{ error }}</span>
+    </div>
+  {% endif %}
+
+  <div class="{% if allow_signup %}grid-2{% endif %}">
+    <div class="card">
+      <h2>Sign in to a workspace</h2>
+      <form method="post" action="/login">
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <label for="slug">Workspace slug</label>
+        <input
+          id="slug"
+          name="slug"
+          type="text"
+          value="{% if demo_mode %}demo{% endif %}"
+          placeholder="demo"
+          autocomplete="organization"
+          required
+        >
+        <label for="identity">Name or email</label>
+        <input
+          id="identity"
+          name="identity"
+          type="text"
+          value="{% if demo_mode %}demo@example.local{% endif %}"
+          placeholder="you@example.com"
+          autocomplete="username"
+          required
+        >
+        <label for="passcode">Passcode</label>
+        <input
+          id="passcode"
+          name="passcode"
+          type="password"
+          value="{% if demo_mode %}sourdough{% endif %}"
+          placeholder="Enter workspace passcode"
+          autocomplete="current-password"
+          required
+        >
+        <button type="submit" class="btn-primary">Sign in</button>
+      </form>
+      {% if demo_mode %}
+      <p class="muted small" style="margin-top: 14px;">
+        Demo bench is warm: sign in with <code>demo</code> / <code>demo@example.local</code> / <code>sourdough</code>.
+      </p>
+      {% endif %}
+    </div>
+
+    {% if allow_signup %}
+    <div class="card">
+      <h2>Start a fresh workspace</h2>
+      <form method="post" action="/bootstrap">
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+        <label for="new_slug">Workspace slug</label>
+        <input id="new_slug" name="slug" type="text" placeholder="kitchen-lab" required>
+        <label for="new_name">Workspace name</label>
+        <input id="new_name" name="name" type="text" placeholder="Kitchen Lab" required>
+        <label for="owner_name">Your name</label>
+        <input id="owner_name" name="owner_name" type="text" placeholder="Alex" required>
+        <label for="new_passcode">Passcode</label>
+        <input id="new_passcode" name="passcode" type="password" placeholder="Choose a passcode" required>
+        <button type="submit">Create workspace</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

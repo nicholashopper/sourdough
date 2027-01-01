@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}Settings · Sourdough{% endblock %}
+{% block content %}
+<div class="page-head">
+  <img
+    class="page-icon"
+    src="/static/brand/icon-dial.png"
+    alt=""
+    width="48"
+    height="48"
+    onerror="this.style.display='none'"
+  >
+  <div class="page-head-text">
+    <h1>Workspace Settings</h1>
+    <p class="muted prose">
+      Tune the execution authority dial, plug in an optional System-1 referee, connect BYO MCP agents, and invite collaborators.
+    </p>
+  </div>
+</div>
+
+{% if minted_token %}
+<div class="card card-ok">
+  <h2>New Bearer token for <span class="mono">{{ minted_agent }}</span></h2>
+  <p class="small">Copy this secret once — Postgres stores only its SHA-256 hash.</p>
+  <pre>{{ minted_token }}</pre>
+  <p class="small muted" style="margin-top: 10px;">Probe MCP discovery immediately:</p>
+  <pre>curl -sS -X POST {{ public_url }}/mcp \
+  -H "Authorization: Bearer {{ minted_token }}" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'</pre>
+</div>
+{% endif %}
+
+{% if invite_url %}
+<div class="card card-ok">
+  <h2>One-time workspace invite link</h2>
+  <p class="small">Share this single-use link with your teammate. It expires automatically after redemption.</p>
+  <pre>{{ invite_url }}</pre>
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head">
+      <h2>Execution authority dial</h2>
+      <span class="tag tag-accent mono">{{ workspace.default_authority_mode }}</span>
+    </div>
+    <div class="dial-strip" aria-label="Active authority mode">
+      {% for mode in ['auto', 'rule_escalated', 'approve', 'quorum'] %}
+      <div class="dial-step {% if workspace.default_authority_mode == mode %}is-active{% endif %}">
+        {% if workspace.default_authority_mode == mode %}<span class="led" aria-hidden="true"></span>{% endif %}
+        <span>{{ mode }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <form method="post" action="/settings/authority">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <label for="default_authority_mode">Default authority mode</label>
+      <select id="default_authority_mode" name="default_authority_mode" {% if not actor.is_admin %}disabled{% endif %}>
+        {% for mode in ['auto', 'rule_escalated', 'approve', 'quorum'] %}
+          <option value="{{ mode }}" {% if workspace.default_authority_mode == mode %}selected{% endif %}>{{ mode }}</option>
+        {% endfor %}
+      </select>
+      <label for="decision_provider">System-1 decision referee</label>
+      <select id="decision_provider" name="decision_provider" {% if not actor.is_admin %}disabled{% endif %}>
+        {% for p in ['none', 'gemini', 'jev', 'openai', 'local_clef', 'custom_http'] %}
+          <option value="{{ p }}" {% if workspace.decision_provider == p %}selected{% endif %}>{{ p }}</option>
+        {% endfor %}
+      </select>
+      <label style="display:flex; align-items:center; gap:8px; margin: 6px 0 14px; color: var(--ink); font-weight: 500;">
+        <input type="checkbox" name="review_everything" {% if workspace.review_everything %}checked{% endif %} {% if not actor.is_admin %}disabled{% endif %}>
+        <span>Force human review on every gated action</span>
+      </label>
+      {% if actor.is_admin %}
+        <button type="submit" class="btn-primary">Save policy</button>
+      {% else %}
+        <p class="muted small">Only workspace owners and admins can turn the authority dial.</p>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Connect a BYO agent</h2>
+      <img class="card-icon" src="/static/brand/icon-share.png" alt="" width="28" height="28" onerror="this.style.display='none'">
+    </div>
+    <div class="spec-list">
+      <div class="spec-row">
+        <span>MCP endpoint</span>
+        <code>{{ public_url }}/mcp</code>
+      </div>
+      <div class="spec-row">
+        <span>OAuth metadata</span>
+        <code>/.well-known/oauth-authorization-server</code>
+      </div>
+    </div>
+    {% if actor.can_manage_agents %}
+    <form method="post" action="/settings/agents">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <label for="agent_name">Agent name</label>
+      <input id="agent_name" name="agent_name" type="text" placeholder="codex-bench" required>
+      {% if defined_roles %}
+      <label for="role_slug">Agent role</label>
+      <select id="role_slug" name="role_slug">
+        {% if actor.is_admin %}
+          <option value="">None (roleless — admin only)</option>
+        {% endif %}
+        {% for r in defined_roles %}
+          <option value="{{ r.slug }}">{{ r.slug }} — {{ r.description }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+      <button type="submit" class="btn-primary">Mint agent token</button>
+    </form>
+    {% else %}
+    <p class="muted small">Read-only <code>guest</code> accounts cannot mint agent tokens.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head">
+      <h2>Connected agents</h2>
+      <span class="tag tabular">{{ agents|length }}</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for ag in agents %}
+          <tr>
+            <td class="mono" style="vertical-align: middle;">{{ ag.name }}</td>
+            <td class="muted" style="vertical-align: middle;">{{ ag.role_slug or "roleless" }}</td>
+            <td style="vertical-align: middle;">{% if ag.revoked_at %}<span class="tag tag-danger">revoked</span>{% else %}<span class="tag tag-ok">active</span>{% endif %}</td>
+            <td style="text-align:right; vertical-align: middle;">
+              {% if not ag.revoked_at and actor.can_manage_agents and (actor.is_admin or ag.owner_user_id == actor.user_id) %}
+              <form method="post" action="/settings/agents/{{ ag.id }}/revoke" style="margin:0">
+                {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+                <button type="submit" class="btn-danger btn-sm">Revoke</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="muted">No agents connected yet. Mint a token above or connect over OAuth 2.1.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Members &amp; invites</h2>
+      <span class="tag tabular">{{ members|length }}</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Role</th></tr></thead>
+        <tbody>
+          {% for m in members %}
+          <tr>
+            <td>{{ m.display_name }} {% if m.email %}<span class="muted small">({{ m.email }})</span>{% endif %}</td>
+            <td><span class="tag {% if m.role in ('owner', 'admin') %}tag-accent{% endif %}">{{ m.role }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if actor.is_admin %}
+    <form method="post" action="/settings/invites" class="row" style="margin-top: 14px;">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <select name="role" aria-label="Invite role" style="flex:1; margin-bottom:0;">
+        <option value="member">member</option>
+        <option value="admin">admin</option>
+        <option value="guest">guest (read-only)</option>
+      </select>
+      <button type="submit">Create invite link</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

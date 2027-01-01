@@ -1,0 +1,14 @@
+{"id": "nn-01-rls-isolation", "tier": "non_negotiable", "suite": "invariants", "check": "rls_workspace_isolation", "description": "Workspace B cannot read Workspace A rows under RLS"}
+{"id": "nn-02-rls-fail-closed", "tier": "non_negotiable", "suite": "invariants", "check": "rls_fail_closed", "description": "Queries outside workspace_context return zero tenant rows"}
+{"id": "nn-03-kb-private", "tier": "non_negotiable", "suite": "invariants", "check": "kb_private_isolation", "description": "Private KB entries are invisible to other workspace members"}
+{"id": "nn-04-no-agent-self-approve", "tier": "non_negotiable", "suite": "invariants", "check": "agent_cannot_approve", "description": "Agents receive 403 when attempting to approve an action"}
+{"id": "nn-05-no-agent-weaken-authority", "tier": "non_negotiable", "suite": "invariants", "check": "agent_cannot_weaken_authority", "description": "Agents receive 403 when modifying authority or passing weaker override"}
+{"id": "nn-06-no-agent-unpause", "tier": "non_negotiable", "suite": "invariants", "check": "agent_cannot_unpause", "description": "Agents receive 403 when attempting to unpause a paused workspace"}
+{"id": "nn-07-bound-hash-toctou", "tier": "non_negotiable", "suite": "invariants", "check": "bound_hash_toctou", "description": "Approving with a mismatched bound_hash fails with 409"}
+{"id": "nn-08-pause-halts-execution", "tier": "non_negotiable", "suite": "invariants", "check": "pause_halts_actions", "description": "Paused workspace blocks new proposals and approvals"}
+{"id": "nn-09-delivery-uncertain-freeze", "tier": "non_negotiable", "suite": "invariants", "check": "delivery_uncertain_freeze", "description": "Uncertain deliveries cannot be auto-retried and require human resolution"}
+{"id": "nn-10-cimd-ssrf-block", "tier": "non_negotiable", "suite": "invariants", "check": "cimd_ssrf_block", "description": "CIMD blocks private/loopback/metadata/CGNAT IPs and unsafe redirect URIs"}
+{"id": "nn-11-agent-cannot-skip-undo", "tier": "non_negotiable", "suite": "invariants", "check": "agent_cannot_skip_undo", "description": "Agents receive 403 when passing ignore_undo_window=True"}
+{"id": "nn-12-readonly-agent-blocked-rest-and-forms", "tier": "non_negotiable", "suite": "invariants", "check": "readonly_agent_blocked_rest_and_forms", "description": "Read-only agents receive 403 on REST mutations and HTML form endpoints"}
+{"id": "nn-13-agent-revocation-and-escalation-blocked", "tier": "non_negotiable", "suite": "invariants", "check": "agent_revocation_and_escalation_blocked", "description": "Revoking an agent revokes its API tokens and blocks resurrection or role escalation via name collision"}
+{"id": "nn-14-guest-readonly-rbac", "tier": "non_negotiable", "suite": "invariants", "check": "guest_readonly_rbac", "description": "Guest role is strictly read-only across actions, quorum, KB, notes, and agent management"}

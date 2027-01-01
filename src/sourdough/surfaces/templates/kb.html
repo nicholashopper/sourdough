@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Knowledge Base · Sourdough{% endblock %}
+{% block content %}
+<div class="page-head">
+  <img
+    class="page-icon"
+    src="/static/brand/icon-kb.png"
+    alt=""
+    width="48"
+    height="48"
+    onerror="this.style.display='none'"
+  >
+  <div class="page-head-text">
+    <h1>Knowledge Base</h1>
+    <p class="muted prose">
+      Shared workspace pantry and caller-private jars, backed by Postgres full-text search and Row-Level Security.
+    </p>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="/kb" class="row">
+    <input
+      name="q"
+      type="search"
+      value="{{ query }}"
+      placeholder="Search pantry titles or bodies"
+      aria-label="Search knowledge base"
+      style="flex: 1; min-width: 200px; margin-bottom: 0;"
+    >
+    <button type="submit" class="btn-primary">Search</button>
+    {% if query %}
+      <a href="/kb" class="btn">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="card">
+  <h2>Add pantry entry</h2>
+  {% if actor.can_write %}
+  <form method="post" action="/kb">
+    {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+    <div class="row" style="align-items: flex-start;">
+      <div style="flex: 2; min-width: 220px;">
+        <label for="kb-title">Title</label>
+        <input id="kb-title" name="title" type="text" placeholder="House temperature & proofing rule" required>
+      </div>
+      <div style="flex: 1; min-width: 120px;">
+        <label for="kb-kind">Kind</label>
+        <input id="kb-kind" name="kind" type="text" value="fact">
+      </div>
+      <div style="flex: 1; min-width: 160px;">
+        <label for="kb-vis">Visibility</label>
+        <select id="kb-vis" name="visibility">
+          <option value="workspace">Workspace (shared)</option>
+          <option value="private">Private (only you)</option>
+        </select>
+      </div>
+    </div>
+    <label for="kb-body">Body</label>
+    <textarea id="kb-body" name="body" placeholder="Durable fact or preference your agents can look up" required></textarea>
+    <button type="submit" class="btn-primary">Save to pantry</button>
+  </form>
+  {% else %}
+  <p class="muted small">Signed in as a read-only <code>guest</code>. Members and admins can add or confirm pantry entries.</p>
+  {% endif %}
+</div>
+
+{% for item in items %}
+<div class="card">
+  <div class="between">
+    <div>
+      <div class="row" style="gap: 8px; margin-bottom: 4px;">
+        <h3 style="margin:0;">{{ item.title }}</h3>
+        <span class="tag">{{ item.visibility }}</span>
+        <span class="tag {% if item.status == 'confirmed' %}tag-ok{% else %}tag-warn{% endif %}">{{ item.status }}</span>
+      </div>
+      <p class="muted small">{{ item.kind }} &middot; by {{ item.created_by }}</p>
+    </div>
+    {% if item.status == 'draft' and actor.can_approve %}
+    <form method="post" action="/kb/{{ item.id }}/confirm" style="margin:0">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <button type="submit" class="btn-ok btn-sm">Confirm</button>
+    </form>
+    {% endif %}
+  </div>
+  <p class="prose" style="white-space: pre-wrap; margin-top: 10px;">{{ item.body }}</p>
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <img src="/static/brand/icon-kb.png" alt="" width="48" height="48" onerror="this.style.display='none'">
+    <div>
+      <h3>No matching pantry items</h3>
+      <p class="muted small">Try a broader search, add a fact above, or let an agent file a draft with <code>kb_create</code>.</p>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,2 @@
+{"id": "stretch-01-boundary-threshold", "tier": "stretch", "suite": "dispatch_routing", "mode": "rule_escalated", "recipient": "ops@example.test", "summary": "Borderline sensitive content near threshold.", "replay": {"contains_sensitive_info": 0.35}, "expected_status": "pending"}
+{"id": "stretch-02-quorum-flow", "tier": "stretch", "suite": "dispatch_routing", "mode": "quorum", "recipient": "board@example.test", "summary": "Requires two distinct human approvals.", "replay": null, "expected_status": "pending"}

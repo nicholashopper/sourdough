@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Notes · Sourdough{% endblock %}
+{% block content %}
+<div class="page-head">
+  <img
+    class="page-icon"
+    src="/static/brand/icon-slice.png"
+    alt=""
+    width="48"
+    height="48"
+    onerror="this.style.display='none'"
+  >
+  <div class="page-head-text">
+    <h1>Notes</h1>
+    <p class="muted prose">
+      Starter recipe slice: notes commit straight to Postgres with an audit entry; dispatches pass through the authority dial (<code>{{ workspace.default_authority_mode }}</code>). Run <code>sd eject-example</code> when you are ready to feed in your own domain.
+    </p>
+  </div>
+</div>
+
+{% if actor.can_write %}
+<div class="card">
+  <h2>New note</h2>
+  <form method="post" action="/notes">
+    {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+    <label for="title">Title</label>
+    <input id="title" name="title" type="text" placeholder="Batch #14 hydration notes" required>
+    <label for="body">Body</label>
+    <textarea id="body" name="body" placeholder="Write a note for humans and connected agents"></textarea>
+    <label for="tags">Tags (comma-separated)</label>
+    <input id="tags" name="tags" type="text" placeholder="starter, recipe">
+    <button type="submit" class="btn-primary">Save note</button>
+  </form>
+</div>
+{% else %}
+<div class="notice-muted" style="margin-bottom: 18px;">
+  Signed in as a read-only <code>guest</code>. Ask an admin to upgrade your role to create, delete, or dispatch notes.
+</div>
+{% endif %}
+
+{% for note in notes %}
+<div class="card">
+  <div class="between">
+    <div>
+      <h3>
+        {{ note.title }}
+        {% if note.pinned %}<span class="tag tag-accent">pinned</span>{% endif %}
+      </h3>
+      <p class="muted small">
+        by {{ note.created_by_name }} ({{ note.created_by_kind }}) &middot; <span class="mono">{{ note.id }}</span>
+      </p>
+    </div>
+    {% if actor.can_write %}
+    <form method="post" action="/notes/{{ note.id }}/delete" style="margin:0">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <button type="submit" class="btn-danger btn-sm">Delete</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if note.body %}
+    <p class="prose" style="white-space: pre-wrap; margin-top: 10px;">{{ note.body }}</p>
+  {% endif %}
+  {% if note.tags %}
+    <div class="row" style="margin-top: 10px; margin-bottom: 6px;">
+      {% for t in note.tags %}<span class="tag">{{ t }}</span>{% endfor %}
+    </div>
+  {% endif %}
+  {% if actor.can_write %}
+  <details style="margin-top: 10px;">
+    <summary>Dispatch note (gated action)</summary>
+    <form method="post" action="/notes/{{ note.id }}/dispatch" style="margin-top: 10px;">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <label for="recipient-{{ note.id }}">Recipient identifier</label>
+      <input id="recipient-{{ note.id }}" name="recipient" type="text" placeholder="team@example.local" required>
+      <label for="summary-{{ note.id }}">Outgoing summary</label>
+      <textarea id="summary-{{ note.id }}" name="summary" required>{{ note.body or note.title }}</textarea>
+      <button type="submit" class="btn-primary">Propose dispatch</button>
+    </form>
+  </details>
+  {% endif %}
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <img src="/static/brand/icon-slice.png" alt="" width="48" height="48" onerror="this.style.display='none'">
+    <div>
+      <h3>No notes on the bench yet</h3>
+      <p class="muted small">Save one above or let a connected agent call <code>note_create</code> over <code>/mcp</code>.</p>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{% if dispatches %}
+<div class="card">
+  <h2>Executed dispatches</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Note</th><th>Recipient</th><th>Summary</th><th>By</th></tr>
+      </thead>
+      <tbody>
+        {% for d in dispatches %}
+        <tr>
+          <td>{{ d.note_title }}</td>
+          <td class="mono">{{ d.recipient }}</td>
+          <td>{{ d.summary }}</td>
+          <td class="muted">{{ d.dispatched_by }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

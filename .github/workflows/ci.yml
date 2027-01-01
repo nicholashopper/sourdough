@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: sourdough
+          POSTGRES_PASSWORD: sourdough
+          POSTGRES_DB: sourdough
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U sourdough -d sourdough"
+          --health-interval=2s
+          --health-timeout=3s
+          --health-retries=20
+
+    env:
+      DATABASE_URL: postgresql://sourdough:sourdough@localhost:5432/sourdough
+      TEST_DATABASE_URL: postgresql://sourdough:sourdough@localhost:5432/sourdough_test
+      SOURDOUGH_SESSION_SECRET: ci-only-session-secret
+      SOURDOUGH_PUBLIC_URL: http://localhost:8000
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen --extra dev
+
+      - name: Lint (Ruff + mypy + AST layers + DB invariants)
+        run: uv run sd lint
+
+      - name: Conformance tests
+        run: uv run pytest
+
+      - name: Tagged eval gates
+        run: uv run sd eval --all
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build container image
+        run: docker build .

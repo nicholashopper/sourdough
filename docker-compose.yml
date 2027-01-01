@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: sourdough
+      POSTGRES_PASSWORD: sourdough
+      POSTGRES_DB: sourdough
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sourdough -d sourdough"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://sourdough:sourdough@db:5432/sourdough
+      SOURDOUGH_PUBLIC_URL: ${SOURDOUGH_PUBLIC_URL:-http://localhost:8000}
+      SOURDOUGH_SESSION_SECRET: ${SOURDOUGH_SESSION_SECRET:-local-dev-only-change-in-production}
+      SOURDOUGH_COOKIE_SECURE: ${SOURDOUGH_COOKIE_SECURE:-false}
+      SOURDOUGH_DEMO_MODE: ${SOURDOUGH_DEMO_MODE:-true}
+      SOURDOUGH_ALLOW_SIGNUP: ${SOURDOUGH_ALLOW_SIGNUP:-true}
+      DECISION_PROVIDER: ${DECISION_PROVIDER:-none}
+      DECISION_MODEL: ${DECISION_MODEL:-}
+      DECISION_API_KEY: ${DECISION_API_KEY:-}
+      DECISION_BASE_URL: ${DECISION_BASE_URL:-}
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 5s
+
+volumes:
+  pgdata:

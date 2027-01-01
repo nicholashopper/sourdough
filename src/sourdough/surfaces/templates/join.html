@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Join workspace · Sourdough{% endblock %}
+{% block content %}
+<div class="auth-stage narrow">
+  <div class="card">
+    <div class="page-head" style="margin-bottom: 14px;">
+      <img
+        class="page-icon"
+        src="/static/brand/icon-share.png"
+        alt=""
+        width="44"
+        height="44"
+        onerror="this.style.display='none'"
+      >
+      <div class="page-head-text">
+        <h1>Join workspace</h1>
+        <p class="muted small">Pick a display name and passcode to claim your invite.</p>
+      </div>
+    </div>
+
+    {% if error %}
+      <div class="banner-paused" role="alert">
+        <span class="led paused" aria-hidden="true"></span>
+        <span>{{ error }}</span>
+      </div>
+    {% endif %}
+
+    <form method="post" action="/join/{{ token }}">
+      {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+      <label for="display_name">Display name</label>
+      <input id="display_name" name="display_name" type="text" placeholder="Sam" autocomplete="name" required>
+      <label for="email">Email (optional)</label>
+      <input id="email" name="email" type="email" placeholder="sam@example.com" autocomplete="email">
+      <label for="passcode">Passcode</label>
+      <input id="passcode" name="passcode" type="password" placeholder="Choose a passcode" autocomplete="new-password" required>
+      <button type="submit" class="btn-primary">Join workspace</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

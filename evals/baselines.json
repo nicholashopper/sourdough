@@ -1,0 +1,9 @@
+{
+  "non_negotiable": {
+    "invariants": 1.0
+  },
+  "core": {
+    "dispatch_routing": 1.0,
+    "kb_retrieval": 1.0
+  }
+}

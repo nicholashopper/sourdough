@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Queue · Sourdough{% endblock %}
+{% block content %}
+<div class="page-head">
+  <img
+    class="page-icon"
+    src="/static/brand/icon-dial.png"
+    alt=""
+    width="48"
+    height="48"
+    onerror="this.style.display='none'"
+  >
+  <div class="page-head-text">
+    <h1>Action Queue</h1>
+    <p class="muted prose">
+      Every approval binds cryptographically to the exact payload hash (<code>bound_hash</code>). Agents can propose actions and never approve them.
+    </p>
+  </div>
+</div>
+
+{% if uncertain %}
+<div class="card card-danger">
+  <div class="card-head">
+    <h2>Uncertain deliveries (human check required)</h2>
+    <span class="tag tag-danger tabular">{{ uncertain|length }} frozen</span>
+  </div>
+  <p class="muted small prose" style="margin-bottom: 12px;">
+    Automated retries stay frozen until a human verifies external state and marks each item completed or failed.
+  </p>
+  {% for a in uncertain %}
+  <div class="stack-item">
+    <div class="between">
+      <div>
+        <h3>{{ a.title }} <span class="tag tag-danger">uncertain</span></h3>
+        <p class="muted small">{{ a.error_detail or "Execution interrupted before final confirmation." }}</p>
+      </div>
+      {% if actor.can_approve %}
+      <div class="row">
+        <form method="post" action="/queue/{{ a.id }}/resolve" style="margin:0">
+          {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+          <input type="hidden" name="resolution" value="completed">
+          <button type="submit" class="btn-ok btn-sm">Mark completed</button>
+        </form>
+        <form method="post" action="/queue/{{ a.id }}/resolve" style="margin:0">
+          {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+          <input type="hidden" name="resolution" value="failed">
+          <button type="submit" class="btn-danger btn-sm">Mark failed</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if approved %}
+<div class="card">
+  <div class="card-head">
+    <h2>Approved (Undo window)</h2>
+    <span class="tag tag-ok tabular">{{ approved|length }} queued</span>
+  </div>
+  {% for a in approved %}
+  <div class="stack-item">
+    <div class="between">
+      <div>
+        <div class="row" style="gap: 8px; margin-bottom: 4px;">
+          <h3 style="margin:0;">{{ a.title }}</h3>
+          <span class="tag tag-ok">approved</span>
+          {% if a.undo_until %}
+            <span
+              class="tag tag-accent mono tabular undo-countdown"
+              data-undo-until="{{ a.undo_until.isoformat() }}"
+            >Undo window open</span>
+          {% else %}
+            <span class="tag tag-ok">Ready for sweeper</span>
+          {% endif %}
+        </div>
+        <p class="muted small mono">{{ a.kind }} &middot; hash {{ a.bound_hash[:12] }}</p>
+      </div>
+      {% if actor.can_approve %}
+      <div class="row">
+        <form method="post" action="/queue/{{ a.id }}/execute" style="margin:0">
+          {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+          <button type="submit" class="btn-primary btn-sm">Run now</button>
+        </form>
+        <form method="post" action="/queue/{{ a.id }}/undo" style="margin:0">
+          {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+          <button type="submit" class="btn-danger btn-sm">Undo</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-head">
+    <h2>Pending review</h2>
+    <span class="tag {% if pending %}tag-accent{% endif %} tabular">{{ pending|length }} waiting</span>
+  </div>
+  {% for a in pending %}
+  <div class="stack-item">
+    <div class="between">
+      <div>
+        <h3>{{ a.title }}</h3>
+        <p class="muted small">
+          <code>{{ a.kind }}</code>
+          &middot; mode <code>{{ a.authority_mode }}</code>
+          &middot; votes <span class="tabular">{{ a.approvals_recorded }}/{{ a.required_approvals }}</span>
+          &middot; proposed by {{ a.created_by_name }} ({{ a.created_by_kind }})
+        </p>
+      </div>
+      <span class="tag mono" title="Cryptographic payload hash">{{ a.bound_hash[:12] }}</span>
+    </div>
+    <pre class="payload-pre">{{ a.payload | tojson(indent=2) }}</pre>
+    {% if a.decision_trace %}
+      <details style="margin-bottom: 12px;">
+        <summary>Decision referee trace</summary>
+        <pre class="payload-pre">{{ a.decision_trace | tojson(indent=2) }}</pre>
+      </details>
+    {% endif %}
+    {% if actor.can_approve %}
+    <div class="row" style="margin-top: 10px;">
+      <form method="post" action="/queue/{{ a.id }}/approve" style="margin:0">
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+        <input type="hidden" name="bound_hash" value="{{ a.bound_hash }}">
+        <button type="submit" class="btn-primary">Approve exact payload</button>
+      </form>
+      <form method="post" action="/queue/{{ a.id }}/reject" style="margin:0">
+        {% if csrf_token %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+        <button type="submit" class="btn-danger">Reject</button>
+      </form>
+    </div>
+    {% else %}
+    <p class="muted small" style="margin-top: 8px;">Read-only guest view. Members and admins approve queued payloads.</p>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <img src="/static/brand/icon-dial.png" alt="" width="48" height="48" onerror="this.style.display='none'">
+    <div>
+      <h3>The proofing tray is clear</h3>
+      <p class="muted small prose">
+        No gated actions are waiting for sign-off. Propose a dispatch from {% if has_notes | default(true) %}<a href="/notes">Notes</a> or {% endif %}a connected MCP agent to test <code>bound_hash</code> approval and the Undo countdown.
+      </p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if history %}
+<div class="card">
+  <h2>Recent history</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Title</th><th>Kind</th><th>Mode</th><th>Status</th><th>Proposed by</th></tr>
+      </thead>
+      <tbody>
+        {% for a in history %}
+        <tr>
+          <td>{{ a.title }}</td>
+          <td class="mono">{{ a.kind }}</td>
+          <td class="mono">{{ a.authority_mode }}</td>
+          <td>
+            <span class="tag {% if a.status == 'completed' %}tag-ok{% elif a.status in ('failed', 'rejected', 'cancelled') %}tag-danger{% elif a.status == 'executing' %}tag-accent{% endif %}">
+              {{ a.status }}
+            </span>
+          </td>
+          <td class="muted">{{ a.created_by_name }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var badges = document.querySelectorAll(".undo-countdown[data-undo-until]");
+  if (!badges.length) return;
+  function tick() {
+    var active = 0;
+    var now = Date.now();
+    for (var i = 0; i < badges.length; i++) {
+      var el = badges[i];
+      var target = Date.parse(el.getAttribute("data-undo-until"));
+      if (isNaN(target)) continue;
+      var remaining = Math.ceil((target - now) / 1000);
+      if (remaining > 0) {
+        el.textContent = "Auto-runs in " + remaining + "s";
+        active++;
+      } else {
+        el.textContent = "Ready for sweeper";
+        el.classList.remove("tag-accent");
+        el.classList.add("tag-ok");
+      }
+    }
+    if (active === 0 && timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+  tick();
+  var timer = setInterval(tick, 250);
+})();
+</script>
+{% endblock %}

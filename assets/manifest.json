@@ -1,0 +1,89 @@
+{
+  "aesthetic": "Industrial Kitchen-Lab (Dieter Rams Braun x Teenage Engineering)",
+  "style_reference": {
+    "sref": "https://cdn.midjourney.com/f658ac05-bd36-4269-8b5a-35679b67d415/0_1.png",
+    "sw": 100
+  },
+  "palette": {
+    "alabaster": "#F8F7F4",
+    "white": "#FFFFFF",
+    "carbon_ink": "#141413",
+    "brushed_steel": "#DFDDD6",
+    "safety_orange": "#FF4D00"
+  },
+  "cutout_pipeline": "scripts/cutout.py",
+  "assets": {
+    "hero-kitchen-lab.png": {
+      "path": "assets/brand/hero-kitchen-lab.png",
+      "static_path": "src/sourdough/surfaces/static/brand/hero-kitchen-lab.png",
+      "job_uuid": "f658ac05-bd36-4269-8b5a-35679b67d415",
+      "index": 1,
+      "sref": null,
+      "dimensions": "1002x616",
+      "subject": "Matte alabaster ceramic sourdough starter crock with clear glass lid beside matte obsidian cast-iron Dutch oven with brushed steel knob and safety-orange tactile authority dial"
+    },
+    "icon-starter.png": {
+      "path": "assets/brand/icon-starter.png",
+      "static_path": "src/sourdough/surfaces/static/brand/icon-starter.png",
+      "job_uuid": "64041a21-73e1-4362-b5d8-a475614a5353",
+      "index": 3,
+      "sref": "https://cdn.midjourney.com/f658ac05-bd36-4269-8b5a-35679b67d415/0_1.png",
+      "dimensions": "512x512",
+      "subject": "Matte alabaster ceramic starter crock with clear glass lid showing living bubbly starter and brushed steel knob with safety-orange center cap"
+    },
+    "icon-dial.png": {
+      "path": "assets/brand/icon-dial.png",
+      "static_path": "src/sourdough/surfaces/static/brand/icon-dial.png",
+      "job_uuid": "013d9d6a-21e3-4018-8c12-b98f1b59df1b",
+      "index": 3,
+      "sref": "https://cdn.midjourney.com/f658ac05-bd36-4269-8b5a-35679b67d415/0_1.png",
+      "dimensions": "512x512",
+      "subject": "Compact matte-black cast-iron authority control module with knurled safety-orange rotary dial and brushed-steel front toggle switch"
+    },
+    "icon-bake.png": {
+      "path": "assets/brand/icon-bake.png",
+      "static_path": "src/sourdough/surfaces/static/brand/icon-bake.png",
+      "job_uuid": "ccc3f25f-c8ce-4584-bef7-ab8a78d4681c",
+      "index": 0,
+      "sref": "https://cdn.midjourney.com/f658ac05-bd36-4269-8b5a-35679b67d415/0_1.png",
+      "dimensions": "512x512",
+      "subject": "Crusty golden-brown cross-scored sourdough boule on matte obsidian baking tray with brushed-steel thermometer probe and safety-orange dial"
+    },
+    "icon-slice.png": {
+      "path": "assets/brand/icon-slice.png",
+      "static_path": "src/sourdough/surfaces/static/brand/icon-slice.png",
+      "job_uuid": "816a88e9-1c3e-4dc8-8c4d-5a9f43b2ef59",
+      "index": 3,
+      "sref": "https://cdn.midjourney.com/f658ac05-bd36-4269-8b5a-35679b67d415/0_1.png",
+      "dimensions": "512x512",
+      "subject": "Sliced crusty sourdough loaf on matte alabaster rectangular tray with brushed-steel serrated bread knife and safety-orange bolster collar"
+    },
+    "icon-share.png": {
+      "path": "assets/brand/icon-share.png",
+      "static_path": "src/sourdough/surfaces/static/brand/icon-share.png",
+      "job_uuid": "e353f51a-ec95-4eed-a1da-4871b732dfb1",
+      "index": 2,
+      "sref": "https://cdn.midjourney.com/f658ac05-bd36-4269-8b5a-35679b67d415/0_1.png",
+      "dimensions": "512x512",
+      "subject": "Compact matte-black and brushed-steel dual-toggle relay hub with vivid safety-orange push buttons for shared human and BYO-agent workspaces"
+    },
+    "icon-kb.png": {
+      "path": "assets/brand/icon-kb.png",
+      "static_path": "src/sourdough/surfaces/static/brand/icon-kb.png",
+      "job_uuid": "0f8a2f03-b048-45a0-b9cf-c4b782a73e64",
+      "index": 0,
+      "sref": "https://cdn.midjourney.com/f658ac05-bd36-4269-8b5a-35679b67d415/0_1.png",
+      "dimensions": "512x512",
+      "subject": "Open matte alabaster hinged metal recipe card box with stacked cream index cards, brushed-steel latch, and safety-orange divider tab"
+    },
+    "social-preview.png": {
+      "path": "assets/social-preview.png",
+      "static_path": null,
+      "job_uuid": "f658ac05-bd36-4269-8b5a-35679b67d415",
+      "index": 1,
+      "sref": null,
+      "dimensions": "1280x640",
+      "subject": "GitHub OpenGraph social preview compositing hero-kitchen-lab.png on a matte alabaster Industrial Kitchen-Lab engineering spec plate"
+    }
+  }
+}

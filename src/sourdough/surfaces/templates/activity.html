@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Activity · Sourdough{% endblock %}
+{% block content %}
+<div class="page-head">
+  <img
+    class="page-icon"
+    src="/static/brand/icon-bake.png"
+    alt=""
+    width="48"
+    height="48"
+    onerror="this.style.display='none'"
+  >
+  <div class="page-head-text">
+    <h1>Activity Log</h1>
+    <p class="muted prose">
+      Append-only workspace ledger. Every direct edit, gated proposal, referee score, human approval, and revocation lands here.
+    </p>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="/activity" class="row">
+    <div style="flex: 2; min-width: 180px;">
+      <label for="filter-event">Event type</label>
+      <input
+        id="filter-event"
+        name="event_type"
+        type="search"
+        value="{{ event_type }}"
+        placeholder="e.g. action.approved, note.created"
+        style="margin-bottom: 0;"
+      >
+    </div>
+    <div style="flex: 1; min-width: 130px;">
+      <label for="filter-kind">Actor kind</label>
+      <select id="filter-kind" name="actor_kind" style="margin-bottom: 0;">
+        <option value="">All actors</option>
+        <option value="human" {% if actor_kind == 'human' %}selected{% endif %}>human</option>
+        <option value="agent" {% if actor_kind == 'agent' %}selected{% endif %}>agent</option>
+        <option value="system" {% if actor_kind == 'system' %}selected{% endif %}>system</option>
+      </select>
+    </div>
+    <div style="flex: 0 0 100px;">
+      <label for="filter-limit">Rows</label>
+      <select id="filter-limit" name="limit" style="margin-bottom: 0;">
+        {% for n in [25, 50, 100, 200] %}
+          <option value="{{ n }}" {% if limit == n %}selected{% endif %}>{{ n }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="align-self: flex-end; display: flex; gap: 8px;">
+      <button type="submit" class="btn-primary">Filter</button>
+      {% if event_type or actor_kind %}
+        <a href="/activity" class="btn">Clear</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2>Recent events</h2>
+    <span class="tag tabular">{{ events|length }} shown</span>
+  </div>
+  {% if events %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time (UTC)</th>
+          <th>Actor</th>
+          <th>Authority</th>
+          <th>Event</th>
+          <th>Target</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in events %}
+        <tr>
+          <td class="mono tabular muted" style="white-space: nowrap;">
+            {% if ev.created_at %}
+              {{ ev.created_at.strftime('%Y-%m-%d %H:%M:%S') }}
+            {% else %}
+              &mdash;
+            {% endif %}
+          </td>
+          <td style="white-space: nowrap;">
+            <span class="actor-cell">
+              <span class="tag {% if ev.actor_kind == 'human' %}tag-ok{% elif ev.actor_kind == 'agent' %}tag-accent{% endif %}">{{ ev.actor_kind }}</span>
+              <span>{{ ev.actor_name }}</span>
+            </span>
+          </td>
+          <td>
+            <span class="tag {% if ev.authority in ('human', 'quorum') %}tag-ok{% elif ev.authority == 'policy_auto' %}tag-accent{% elif ev.authority == 'system' %}tag-warn{% endif %}">
+              {{ ev.authority }}
+            </span>
+          </td>
+          <td class="mono">{{ ev.event_type }}</td>
+          <td class="mono muted" style="white-space: nowrap;">
+            {% if ev.target_table %}
+              {{ ev.target_table }}{% if ev.target_id %} · {{ ev.target_id|string|truncate(8, True, '') }}{% endif %}
+            {% else %}
+              &mdash;
+            {% endif %}
+          </td>
+          <td>
+            {% if ev.decision_trace or (ev.payload and ev.payload|length > 0) %}
+              <details>
+                <summary style="white-space: nowrap;">Inspect</summary>
+                {% if ev.decision_trace %}
+                  <p class="small muted" style="margin: 6px 0 2px;">decision_trace</p>
+                  <pre class="payload-pre">{{ ev.decision_trace | tojson(indent=2) }}</pre>
+                {% endif %}
+                {% if ev.payload and ev.payload|length > 0 %}
+                  <p class="small muted" style="margin: 6px 0 2px;">payload</p>
+                  <pre class="payload-pre">{{ ev.payload | tojson(indent=2) }}</pre>
+                {% endif %}
+              </details>
+            {% else %}
+              <span class="muted small">&mdash;</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <img src="/static/brand/icon-bake.png" alt="" width="48" height="48" onerror="this.style.display='none'">
+    <div>
+      <h3>No audit entries match</h3>
+      <p class="muted small">Create a note, mint a token, or propose an action to start recording workspace activity.</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
