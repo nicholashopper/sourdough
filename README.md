@@ -93,20 +93,13 @@ uv run sd eject-example
 
 ### Four One-Way Layers (Enforced by AST Lints)
 
-```mermaid
-flowchart TD
-    S["Layer 4: surfaces/<br/>FastAPI entrypoint, Jinja2 HTML workbench, CLI"]
-    F["Layer 3: features/&lt;slug&gt;/<br/>Isolated vertical domain slices (never import siblings)"]
-    D["Layer 2: domain/<br/>Optional RoleSpec registry, decision questions, policy helpers"]
-    C["Layer 1: core/<br/>Postgres RLS, OAuth 2.1, MCP, actions, sweeper, decisions, KB, CSRF"]
-
-    S --> F
-    S --> D
-    S --> C
-    F --> D
-    F --> C
-    D --> C
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/layers-architecture-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/brand/layers-architecture-light.png" />
+    <img src="assets/brand/layers-architecture-light.png" width="100%" alt="Sourdough Four One-Way Layers schematic: Layer 4 surfaces/ (FastAPI, Jinja2 HTML workbench, stateless /mcp, sd CLI) flows strictly downward into Layer 3 isolated features/<slug>/ vertical slices (zero sibling imports), Layer 2 domain/ policy grammar, and Layer 1 core/ (Postgres 17 RLS, OAuth 2.1, MCP, actions, sweeper, decisions, KB, CSRF, capped at 450 LOC per file), with post-commit core/hooks.py events feeding back to isolated slices." />
+  </picture>
+</p>
 
 Imports flow strictly downward. Sibling features never import each other; cross-feature reactions use post-commit events in `core/hooks.py`. Every module in `core/` is capped at 450 LOC so coding agents never lose the plot.
 

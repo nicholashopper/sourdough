@@ -120,6 +120,20 @@
       "sref": "https://cdn.midjourney.com/f658ac05-bd36-4269-8b5a-35679b67d415/0_1.png",
       "dimensions": "640x507",
       "subject": "Matte alabaster mechanical dispatch console with five glowing orange-lit toggle faders, side analog gauge, and curling paper receipt event log"
+    },
+    "layers-architecture-dark.png": {
+      "path": "assets/brand/layers-architecture-dark.png",
+      "static_path": null,
+      "generator": "scripts/render_layers_diagram.py",
+      "dimensions": "2440x1664",
+      "subject": "Dark-mode Industrial Kitchen-Lab SVG schematic and Midjourney composite of Sourdough's Four One-Way Layers (surfaces, isolated vertical slices, domain, core) with downward import bus and core/hooks.py event rail"
+    },
+    "layers-architecture-light.png": {
+      "path": "assets/brand/layers-architecture-light.png",
+      "static_path": null,
+      "generator": "scripts/render_layers_diagram.py",
+      "dimensions": "2440x1664",
+      "subject": "Light-mode matte alabaster Industrial Kitchen-Lab SVG schematic and Midjourney composite of Sourdough's Four One-Way Layers (surfaces, isolated vertical slices, domain, core) with downward import bus and core/hooks.py event rail"
     }
   }
 }
